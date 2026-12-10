@@ -9,7 +9,7 @@ Eine einzelne HTML-Datei, die den CSV-Export „FAHRSCHEINVERKAUF_ABRECHNUNG“ 
 3. Oben filtern (Zeitraum, Standort, Standortart, Produktart, Produktgruppe oder einzelne Produkte/IDs, Zahlung, Kartentyp). Alle Tabs folgen den Filtern.
 4. Exporte: „CSV“ an jeder Tabelle (öffnet sich in Excel mit Umlauten und deutschen Zahlen), „PNG“ an jedem Diagramm, „Drucken / PDF“ für den ganzen Bericht.
 
-Ohne eigene Datei kann man mit „Beispieldaten ansehen“ alles ausprobieren. Die Beispieldaten sind erfunden.
+Ohne eigene Datei kann man mit „Mit erfundenen Beispieldaten ausprobieren“ alles ausprobieren. Die Beispieldaten sind erfunden.
 
 ## Datenschutz
 
