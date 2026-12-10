@@ -1,0 +1,1910 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Verkaufsauswertung</title>
+<style>
+/* ViP Verkaufsdashboard - sachliche Gestaltung wie Tarifberater und Karte:
+   eckig, flach, Linien statt Schatten, Systemschrift. */
+:root {
+  --page: #F2F5F4; --surface: #FFFFFF; --tint: #E5F1ED; --line: #CBD8D3; --line-strong: #8FA79E;
+  --ink: #16241F; --ink-strong: #0B1612; --muted: #55665F; --accent: #006A4D; --accent-dark: #09503D; --on-accent: #FFFFFF;
+  --orange: #F39200; --blau: #1467A8; --rot: #C23B3B; --gruen: #23865A;
+  --warn-bg: #FFF4E0; --warn-ink: #5C3A00; --info-bg: #EAF2FA; --info-ink: #0F3D66; --ok-bg: #E5F3E8; --ok-ink: #1D4F28; --err-bg: #FCE8E8; --err-ink: #7A1216;
+  --font: "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font); font-size: 15.5px; line-height: 1.45; }
+button, input, select { font: inherit; color: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--orange); outline-offset: 1px; }
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--muted); }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.topbar { background: #006A4D; color: #fff; padding: 10px 16px; }
+.topbar-in { max-width: 1500px; margin: 0 auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.logo { height: 32px; width: auto; display: block; }
+.topbar-title { font-weight: 600; font-size: 17px; }
+.topbar-actions { margin-inline-start: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.tbtn { background: transparent; border: 1px solid rgba(255,255,255,.7); color: #fff; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 14px; border-radius: 2px; }
+.tbtn:hover { background: rgba(255,255,255,.14); }
+
+.shell { max-width: 1500px; margin: 0 auto; padding: 16px 16px 80px; }
+h1 { font-size: 28px; line-height: 1.15; margin: 0 0 8px; color: var(--ink-strong); }
+h2 { font-size: 17px; margin: 0; color: var(--ink-strong); }
+h3 { font-size: 15px; margin: 14px 0 6px; color: var(--ink-strong); }
+p { margin: 0 0 8px; }
+
+.btn { border: 1px solid var(--accent); border-radius: 2px; padding: 8px 14px; font-weight: 600; cursor: pointer; background: var(--accent); color: var(--on-accent); font-size: 14.5px; }
+.btn:hover { background: var(--accent-dark); }
+.btn.sec { background: var(--surface); color: var(--accent); }
+.btn.sec:hover { background: var(--tint); }
+.btn.sm { padding: 3px 9px; font-size: 13px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Start ---------- */
+.start { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 8px; }
+@media (max-width: 900px) { .start { grid-template-columns: 1fr; } }
+.drop { border: 2px dashed var(--line-strong); background: var(--surface); padding: 34px 20px; text-align: center; cursor: pointer; display: block; }
+.drop.over { border-color: var(--accent); background: var(--tint); }
+.drop b { font-size: 18px; color: var(--ink-strong); }
+.drop .sub { color: var(--muted); font-size: 14.5px; margin-top: 4px; }
+.card { background: var(--surface); border: 1px solid var(--line); padding: 14px 16px; }
+.card + .card { margin-top: 12px; }
+.card-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; }
+.card-head .tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 8px; }
+.steps li { counter-increment: s; position: relative; padding-inline-start: 40px; min-height: 28px; }
+.steps li::before { content: counter(s); position: absolute; inset-inline-start: 0; top: 0; width: 28px; height: 28px; background: var(--accent); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.progress { height: 10px; background: var(--tint); border: 1px solid var(--line); margin-top: 10px; }
+.progress i { display: block; height: 100%; background: var(--accent); width: 0; }
+.note { padding: 9px 12px; font-size: 14.5px; border-inline-start: 4px solid; margin: 8px 0; }
+.note.ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--gruen); }
+.note.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--orange); }
+.note.bad { background: var(--err-bg); color: var(--err-ink); border-color: var(--rot); }
+.note.info { background: var(--info-bg); color: var(--info-ink); border-color: var(--blau); }
+.note ul { margin: 4px 0 0; padding-inline-start: 18px; }
+.demo-banner { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--orange); padding: 6px 12px; font-weight: 600; margin-bottom: 10px; }
+
+/* ---------- Dateien + Filter ---------- */
+.files { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); background: var(--surface); padding: 3px 4px 3px 10px; font-size: 13.5px; }
+.chip b { font-weight: 600; }
+.chip button { border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; color: var(--muted); }
+.chip button:hover { color: var(--rot); }
+.pillnote { border: 1px solid var(--line-strong); background: var(--surface); padding: 3px 10px; font-size: 13.5px; cursor: pointer; }
+.pillnote.warn { border-color: var(--orange); background: var(--warn-bg); color: var(--warn-ink); }
+.pillnote.ok { border-color: var(--gruen); background: var(--ok-bg); color: var(--ok-ink); }
+
+.filterbar { background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; position: sticky; top: 0; z-index: 20; }
+.fgroup { display: flex; flex-direction: column; gap: 3px; }
+.fgroup > label, .fgroup > .fl { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.fbar-in { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.fbar-in input[type=date], .fbar-in select { min-height: 34px; border: 1px solid var(--line-strong); border-radius: 2px; padding: 3px 8px; background: var(--surface); }
+.tog { display: inline-flex; border: 1px solid var(--line-strong); }
+.tog button { border: 0; background: var(--surface); padding: 6px 10px; cursor: pointer; font-size: 14px; border-inline-end: 1px solid var(--line-strong); }
+.tog button:last-child { border-inline-end: 0; }
+.tog button[aria-pressed="true"] { background: var(--accent-dark); color: #fff; }
+details.pop { position: relative; }
+details.pop > summary { list-style: none; cursor: pointer; border: 1px solid var(--line-strong); padding: 6px 10px; background: var(--surface); min-height: 34px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+details.pop > summary::-webkit-details-marker { display: none; }
+details.pop > summary::after { content: ""; width: 7px; height: 7px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); margin-top: -3px; }
+details.pop[open] > summary { background: var(--tint); border-color: var(--accent); }
+.popbody { position: absolute; z-index: 30; top: calc(100% + 2px); inset-inline-start: 0; width: 340px; max-height: 420px; overflow-y: auto; background: var(--surface); border: 2px solid var(--accent-dark); padding: 10px; }
+.popbody .row { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: 14.5px; }
+.popbody .row input { width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
+.popbody .gh { font-weight: 700; font-size: 13px; color: var(--muted); margin: 8px 0 2px; display: flex; justify-content: space-between; }
+.popbody input[type=search] { width: 100%; min-height: 34px; border: 1px solid var(--line-strong); padding: 4px 8px; margin-bottom: 6px; }
+.checks { display: flex; gap: 4px; flex-wrap: wrap; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line-strong); padding: 5px 9px; cursor: pointer; background: var(--surface); font-size: 14px; }
+.checks label:has(input:checked) { background: var(--tint); border-color: var(--accent); }
+.checks input { accent-color: var(--accent); }
+.checks i { width: 10px; height: 10px; display: inline-block; }
+
+/* ---------- Kennzahlen ---------- */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 12px 0; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--accent); padding: 10px 12px; }
+.kpi:nth-child(2) { border-top-color: var(--blau); } .kpi:nth-child(3) { border-top-color: var(--orange); } .kpi:nth-child(4) { border-top-color: #7A8A84; } .kpi:nth-child(5) { border-top-color: var(--rot); } .kpi:nth-child(6) { border-top-color: var(--gruen); }
+.kpi .l { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.kpi .v { font-size: 24px; font-weight: 700; color: var(--ink-strong); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.kpi .d { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.kpi .d.up { color: var(--ok-ink); } .kpi .d.down { color: var(--err-ink); }
+
+/* ---------- Tabs ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 2px solid var(--ink-strong); margin-bottom: 12px; }
+.tabs button { border: 1px solid var(--line); border-bottom: 0; background: var(--surface); padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 14.5px; margin-inline-end: -1px; }
+.tabs button:hover { background: var(--tint); }
+.tabs button[aria-selected="true"] { background: var(--ink-strong); color: #fff; border-color: var(--ink-strong); }
+.panel { display: none; }
+.panel.on { display: block; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
+.grid2 > .card + .card { margin-top: 0; }
+@media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+
+/* ---------- Tabellen + Balkenlisten ---------- */
+.tablewrap { overflow-x: auto; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+table.t th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 2px solid var(--ink-strong); white-space: nowrap; cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--surface); }
+table.t th.num { text-align: right; }
+table.t th[data-sort]:hover { color: var(--accent); }
+table.t th .ar { font-size: 10px; margin-inline-start: 3px; }
+table.t td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.t tr.click { cursor: pointer; }
+table.t tr.click:hover td { background: var(--tint); }
+table.t tr.sum td { font-weight: 700; border-top: 2px solid var(--ink-strong); border-bottom: 0; }
+table.t tr.l1 td:first-child { padding-inline-start: 26px; }
+table.t tr.l2 td:first-child { padding-inline-start: 46px; color: var(--muted); }
+table.t tr.l2 td { font-size: 13.5px; }
+td .tw { display: inline-block; width: 14px; color: var(--muted); }
+.inl { display: inline-block; height: 8px; background: var(--accent); vertical-align: middle; margin-inline-end: 6px; }
+.detailrow > td { background: #F8FBFA; padding: 10px 12px; }
+.minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.bl { display: grid; gap: 4px; }
+.bl-row { display: grid; grid-template-columns: minmax(110px, 36%) minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 14px; }
+.bl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bl-bar { height: 14px; background: var(--page); border: 1px solid var(--line); }
+.bl-bar i { display: block; height: 100%; background: var(--accent); }
+.bl-val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13.5px; }
+.stack { display: flex; height: 22px; border: 1px solid var(--line); margin: 6px 0; }
+.stack i { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin-top: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 11px; height: 11px; display: inline-block; }
+svg.chart { width: 100%; height: auto; display: block; }
+.ctrl { display: flex; gap: 10px 14px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
+.ctrl select, .ctrl input[type=search] { min-height: 34px; border: 1px solid var(--line-strong); padding: 3px 8px; background: var(--surface); border-radius: 2px; }
+
+.finding { border: 1px solid var(--line); border-inline-start: 5px solid var(--line-strong); background: var(--surface); padding: 10px 12px; margin-bottom: 8px; }
+.finding.warn { border-inline-start-color: var(--orange); } .finding.ok { border-inline-start-color: var(--gruen); } .finding.info { border-inline-start-color: var(--blau); }
+.finding b { color: var(--ink-strong); }
+.finding ul { margin: 4px 0 0; padding-inline-start: 18px; font-size: 14px; color: var(--muted); max-height: 160px; overflow-y: auto; }
+
+/* ---------- Einstellungen ---------- */
+dialog { border: 2px solid var(--accent-dark); padding: 0; width: min(1000px, 96vw); max-height: 92vh; background: var(--surface); color: var(--ink); }
+dialog::backdrop { background: rgba(11,22,18,.5); }
+.dlg-head { background: var(--accent-dark); color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 2; }
+.dlg-head .tbtn { padding: 3px 10px; }
+.dlg-body { padding: 12px 16px 16px; overflow-y: auto; max-height: calc(92vh - 50px); }
+.dlg-body input[type=text], .dlg-body select, .dlg-body textarea { border: 1px solid var(--line-strong); border-radius: 2px; padding: 4px 8px; background: var(--surface); width: 100%; min-height: 32px; }
+.dlg-body table.t th { cursor: default; position: static; }
+.dlg-body table.t td { padding: 3px 6px; }
+.dlg-tabs { display: flex; gap: 0; border-bottom: 2px solid var(--ink-strong); margin-bottom: 10px; flex-wrap: wrap; }
+.dlg-tabs button { border: 1px solid var(--line); border-bottom: 0; background: var(--surface); padding: 6px 12px; cursor: pointer; font-weight: 600; margin-inline-end: -1px; }
+.dlg-tabs button[aria-selected="true"] { background: var(--ink-strong); color: #fff; }
+
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  .topbar-actions, .filterbar, .tabs, .files .chip button, .tools, .ctrl, .btn { display: none !important; }
+  .panel { display: block !important; break-inside: avoid-page; margin-bottom: 14px; }
+  .card { break-inside: avoid; }
+  .kpi, .stack i, .inl, .bl-bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .shell { padding: 0; }
+  table.t th { position: static; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <img class="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAqIAAADkCAYAAABDn0arAAAACXBIWXMAACxKAAAsSgF3enRNAAAgAElEQVR4nO2d+3XbNhuH2Z7+b3UCqxNYncDqBFEniDNB3AniTBBngsgTVJ6g8gSVJqg0QaUJ/B21L/ohCEgCvAAg8Dzn6KRJdSFBEPzhvX73+vpaQfIstQOcVVW1aDjgBy4nAAAATIEfuErRmctrISJTic7L3686HNyuqqqN43uX8trK37ct7wcAAAAYDCyi4VCWzKUmPm9H+PWnqqruHN+7qqrqd+PfziJmzRcAAADAoCBEx2OhCc/LnzeBfvcsoteVk6Pl9UWE6VZep3FPAwAAAHIHITocc83VveroVh+KXz3c849VVb3v8Lt7TZS6/hYAAADAfyBE+7EQN/gyoMXTBR/3/OUc/hzgN59FkG6wlgIAAIALCFF/lPi8WD2vEz1GX/f8YeBzQZQCAABAKwhRNy5u9/vExadJCPe8C0qUrkf6fgAAAJgoCNF6ZiI87xNzu7sSwz3fxFnE6KNYYAEAAKBwEKLfoqyfd5ETjvoS2z3fxIuIUqykAAAABfM9F/8/luJC/kvc1FMWoZUc/8rj/SFF4aV+6hcRv/eeghkAAAAyASH6/85Cf1RV9SaB4xmSVIWo4mKB/SSC9AFBCgAAUBYlu+aXEq84xfhPV3zd87vI43GWa/JItj3AJJhrzTsqrVVxJevJSV67glsIq056NpbNH/0PNYY6O9ZJyIEShehSrG9jtNdMEZ/s+XuxUMYGQQqQLn2qiORQ2k2JbV1gmv8durrK3hD9ldYBjxbNkDQlCdGFCJtSBKjCJ3t+LjGyqaAE6UNCx5QDc485MRYHktX+uQZ1lrIx6Xo/zeWaDbGGpnxvK6G5lD+VtXfKz46j3HNb40+A6JQgRGey4L1N4FhiMDX3vI2jPLBKFy5DcoqckOc7L3MkxuK714SVD3eyjg49Z45iWY1htVMhBao9cwxLZkzORptmhClEIfdkpXu5uUoVoVWH7PkU+8ZfS5b9tuNDFL4l9nX2nZe5Eevcu2zm1nL/jbFxuZYaxqEt9Fv53ct5fRBrZ0kitJLr+UbCsf6SZ+UjayyEJlchupAd9qcMyjANwdSFqOJWHh6PWNN685jAMSBEw+MrRNeBNvJfEggXKZ1rKV34pzw/71hnIQS5ueZnYgX9kMCxpETKxe27cpaFMmXhnDqxr3PJ7vkYoRHPngL4TgRiSHySK/uwLTBfoAt0xIPRyckiqqygiNBvycE9b3I5p9/lWNm1dyO2VbRU9/wqkqfGxxo6jzQ/1pESuMDOlVhJ/+LawFjkIkQfxJ1QWoyPD6716qqJJQW9kZ16yW7erqSw4ShViIbm7Hm9HyKJ5SuqZCTLWxGkNB+BQZm6a34ui2vORemH4ui5m52Ce97kWdyJ1B51ZxO5o1iJ7vkYbnmfMm6X6/H3yMfTxk8ju4JxzfeD0CgYjClbRFeJlhpKlWvPbMgpLjBvZE74WH9Lh+z5sMRyy/u42VNIGrpP4BigHkKjYDCmKkQf5SYgI94PnwfMVGt2XgT3H7j3nFmLdSMmpQnR0Bw963SmsJEj1GYaqNAoNv/QmakJ0ZksqO8TOJYp4rO47xIQKH34IO43duvtxLaKIkTHxTfpKIU6ksT7T4cr2fxTfgs6MSUhupCdF6747pTgnte5FUFNgeZmYlu/S3HPx3LL+97HqYhArGzT4gvd76ALUxGid5IVjyu+Pz671hwC0WN1bpkSW3HfxqSE6xNDbL9Q/xEC8hYxCr5MQYg+RCiqnDO+9USn7J7X+ZJIN6FUif3weFNAGEUMIYoogNAgRsGL1IXomgL1g3PtWcZpO5HzcuE9WZ61pPDgyNk9v4zg0fGtHZoaWHKnC2IUnElViM5kAQ3R47hEcuuy5MMbkpisHMSNG5OchWiMc9t0rKkbex4oEKLT5i1luMCFFIXoTIRCzCLbuVNanKjJjcwxkpi+Bvf8eEzJLe9T6mksUhHD0I9PlOKCNlITokqEkhk/Ljce7vlTpg8FxOi3pBATnONDaxEhE/3YI6wmhXAc3Lr5QI96aCQlIYoIDUvJ7nnFFWL0K07UFB2FGBUB+lzHTeQqClOPbYWvuWJjAU2kIkQRoeHxqdGX80MBMfo1sa91ju75KRSxN4nZmeyhY2wrpMst3e6gjhSEKCI0Dj4P/EvSwD63AdBAjP6f2NawKjOraAy3/H6ARJ91pJCcZ8qsZcs9LnqwEVuIIkLj4vPAz6mMkw3E6P/BPT8cMdzyQwm5VeAN6J7GE1mDix6sxBaiiNC4ECf6NYjRf4ltkcrJPR+rbNMQnEQYhrCQ7yVcCJd83tzSuhVMvnt9fY01KGvqhEbn7PnAPxXSZvUsi2UKZWxisYu8SfwtAxftQtrLhuR5BPGr6jrfjnQenyPUm9yOeD517GUNVd6lgxZCcXJcbxZyPWby33N5hT6XPrwgRkEnlhBFhKbDrx4WlJKu21kW+FItNHeRW+vuM7BMP0o3r5D43M++3EvCyVCb0Rf5vhhhP6GFaAjxtZDfWE1AmP5SQLgXOBLDNX+HCE0K4kTtXBXegSl2KIZPrdtUCe2WH7vs0aNck996xI5ejvFJhMgSMTIoO7lGl3H9qaqqjwkkHtZBBj38R2iL6GVh/p3hT4qjxwP/Isr+LmRcFDlY5roS2wI+Zfd8DLd8aBf3XETPvMXadxCRtEtIeOZoEa3jTu6j1MKqfqKNK1SBhehCbv4SYgynxs8e8ZCxYwdj8FRoNm/sjeOUNwEXi8+HwL/pcx+XTklCtBIjwkOEUJEmYsQGQ4KEcs2rYHdEaJqQPd/M20IXzNgtP6fsng/tlj8iQqGBk6xhvyTQxldBD3r4h1BCdB2hqDO4gxBt51OhmZ6x6/5N8WE1j+A1oAg8uLCVdSyFBiXXlMqDKpAQfZC6gJAuPpanXUI76tBsCuwMEluITjEkYsq1QyF/diJGU0hkoowTjC5ElxHipKAb9J5v50rOvaRM+l1k68kU3fOhxfMzSR/gyUk2TLGNCghRGFWIztilTwrKOLlxU6AbFPe8OzHc8qyz0IVdAh4HhCiMKkTXJCdNCiyi7rwtLNAe97w7udUOhbzZiEU9FlfEicJYQvSeuNDJceXxED0lEuwek3VB8aKnyA+rKbnnQ4vmDf3ZoSd3kV30CNHCGUOIzumaMFmwirpzlYClMCSxz3UK5bNiuOVLmoMwDqfI4UalJYCCwRhCFJf8dCFO1I/bguqLxq4pOoVQiBi1Q7kPYQhiClEsooUztBC9D9ytAobl2mN3ui24jJPOQ0E7+pjWtynUHIzhlgcYgpN0kItBSVVIwMKQQhSXfB5gFfWjJBc9SUv1UMQepk6s9RzjVeEMKURxyeeBT5woQvRfSnHR7yIXwU7ZPR/62PbUDoWBYT2HKAwlRFfsarKBhKVuPBTiYopphUvZPR9aiGINhaE5RNxo4p4vmB8GOPUZmZtZcSVi1GV3rBau69IHTXPR515fdCN992Nxl6D1eRZhIx5qEzgPGBJx4FkSnUOk9XyBRbZchhCi97jks8NViFbyvrelD5jwxnPspshBaorGqhO8SlCIht58PAesHToP2Kb5BSEanR3eTQhNX9d8yEUKwkHCUndKcJnGDMlI0T0fWogi1mAsaI4AwekrRFkQ8+TGI2YHIfo1NxNrSdmFdeTSXSmN7yywdZiWngCQFX2E6BITfta4Ji3FDHBPlccCgu9jiqGU4nCxhgIA9KCPEKVmaN6QPd+dqwLKOcXOnveZn2OCEAUA6EFXIUq5pvyhnmg/7jO3isauKZqCez60W/4o4w4AkA1dhSg17PLnxrPdJ3xNCVbRmNa5FNzz1A4FAOhJFyF6R93IYnDNTj5Jpxf4mtytojGF6FUCYjT07xMCA2NDYXkIThchSmxoOeCe70fuVtGD1H6MRUwhGtot/0xLTwhAqp3LIGN8hSjW0LJAiPYHq+h4xBSiWEMhR2KtVWyyCqaLEIVy8KknShKFnavM75tNxJqiMd3zIX/3TLY8BOIm0kAjRAvGR4hSN7RMqCfan5zd86dCa4qGLB+FNRRCgFseouAjRHPPAAY7PosT7nk715lbRUtzz6/EGhsKrKEQgli1eUl0LRxXIToPHJgP6UCc6DDkLES3Ea3hMdzzIX/vyH0FgYglROlvXziuQhRraLn4hGPwwKznNnPXV0nu+ZC/hzUUQhDT2MRzo3BchShJSmXjKqAOERNXpkDOG7qYxdZXAbN9cctDjsR8xpOoVDg/OJz+XeCFF7pj1nT02WnODMGpW0IXHlnxW8I4akmhG9BYHCTWK0bWrXLPhxBtIa/hnoc0BGAWeZNMxZXCcRWiEJe9xNHs5M+D9oAa262x8IzhQYjWo0o55WrlulhFv0T67RyFKC09IQT3kY1NCNHCaROic0o2BeNFE5tKaO4SCOT2XSRYVJoJJZhisIkoRN+IZWfM+yW0W56yTTA2F0PDh4ijHLMzGyRCmxAlSWl4XjShuTWsmzlA4Hkzb2SDl6PL9SICn6qqehvp98cW+SGtoU9kE0MAYm+KeV5AqxDNOaZtbI6a2NxpFs4SeMGS3sgqY7frBiE6CFhDYWzWETspKZjn0ChEF/SVd+YoInOnCc+SrRk7hGgjd5kL0WOktWNM93xIt/yZBzSMzDrihlFxJJQLqhYhSpJSPS+a4NyR2foNLC7N3GTsnq9ERL2P9NtjWUWpHQq5kIIIrdhsgaJJiOKW/5ejJjq3iCwniPtpZ5mx4FgjRHuBEIUxmMncSqWqCfMc/qFOiJbslt+LkNpi7eyMKmxP/dl6cs6e30WsKTqGe34RcC7v2ezCCKhwoFTWZOY5/EedEC3JLf9iWDzJVB0G4kSbyb3W6kVkf4r020OL/JDrIVYiGJKL5+UhwbWYGrnwH3UtPpcZD9FlJ/axqqpfqqr6TrtRN4jQQcE9307O4S8xBdXQ40q2PEyJmWyeLsaAPxIUoUc2XKBjs4jOEyjpMCS6qx2LZzhwu7SzzFh4XO6z50iW3yFrtYYMU3omFAg6spD1ZDkBb8tDAscACWETolO3hh410YmVMx4I0XZy9jxUkRMjhqrVGtItjzU0XxYyH0+at8i3mYlaL+bGa0ohUFhD4Ru+e319Nf8tldIOrpwN4YlFIR1OJCy18lPmczbWHNjLw78vh0AW0bO4VFNjKe7dELwE3JxtiWGPwq9suMDEFiM6hbi1y0Pms8R5zjTrByI0LbCKtlOCVTQGqlZrH0K65Xk4Q+68MM/BhilEQ5Yp8eEs8VPvxIK0kD74JMSkDdennSGsdikz5aQlsuUBhoMmOWDFjBFN6aG419ztCJppgkW0ndwtojFrivZtpRrKO3RkjYPM+Q2PJdRhCtHYD8VnYj2zgmvYTk4VKuqIVVO0TyvVkG55rKGQMy/UDYUmbK75kFxc7k8SwPxjorGe8wFizUoFi6gbuVtFY8aFdbVq4pYH6M+ZduHQhilEQ1hnjkai0V1CZZZU4tODVnP0L2JbevEy4WMPRe5xogfxdsSg670b6uG5x3MAGbOkhCK0obvmx7TK7GXXv03MSjbXigAvGoQ48VvdOVAmpZXchWglm80YNUW7uOdDuuVxWUKuvMMrBi7oQnToh6Eq1ZBSvKeyeCrxGephUzJYe9opQYiuRXTFqMrhW9w+ZKgE5WwgRz4ScgKu6EJ0iDjIZ018pmKO14Vn19ADLKLduYzdh6kefCBKSFiqZF2I0Szj3lOIhgrFecJtCRnyRBtP8GEIi2hq4lP13F3hEk4CLKJuLApwYz1GEqLXHuM7D7gxwBoKufFETgX40lWIpiQ+Z5rwxN2eHghRN1Js7zg0O0lWjHGP3olltI1QSUpnhChkxjvc8dAFPWu+LXZLdTZSZZbWEUXoXOus9HdVVb+LpWWMB9x+hO8sDTLn28m9hJMiVnKOq8AMZc3hgQ25cJYSjMxp6ISyiNY9BFOyfCqr5yqwRYUYrv6QOd9OCRbRStaSGMXtXdzzId3yPLQhB/ayeSM7HjpjdlaqtFJLMS2elZHhvkq0Bz64gXu+nRIy5yuZCy+RNiZLByEagj0PbsiAz5KUhLEGeqGE6Ex6wcYutTTXxGeMmoMwDjx02ynFIlrJJjeGEG0b41DhEVhDYcocxQpKNRkYBCVEYwbNqyz3u4LK2JQGO+Z2Spr7m0g1RduEZiiLKEIUpspHuXdZ02EwbK75ECxEeIaO94Q4sHMGnVOkmqJtFtEQQvSZhzhMEFUblDArGByz1/yYqEz7y0T+s6qq94jQojiXPgAOlBInWkWyCrZZnUOEC1CyCabERYD+JIYjRCiMwtgW0ZX2ItmobHZkzrdSUpzoNlJN0brM+RDW0DNueZgAZ60lL+ITRmdoITozyiwhPkGBOxJM1hHav9aJ/RBCFGsopEyKLbqhAIZwzc/EbL8xissjQkGHzPl2Silqr4hhHawb4xBjH6uYP0AdKTWqgULpahGdaVZPyiwBQBcOUlMzZMWAOsvn2BbRI5sxiMxZ5uBWewFEx0eIIj6hD9sIblhIn4uV8EvAo4wlRIkNhZDsxbK5FfF5YCMEqdImRBGfZWUyA4RmE1iI1t3PYyfSIUTL5kXCPxZanPLCErPsEiJysohKZd3c4VqHqWEToojPryHWdRjYjbdTUta84iQlYkLVFLXdz2NbQ1/IPgZBXwdxjUPxVFqykplw9AURCgPDLr2dUq3vobPJTasTbnkAgEj8IA+/P7kAABCJTeCaoqbwHDtjnrJNAAA1fF+oO9AX4kSH4SWHk4BRCCnWTCE6pkX0CW8AAEA9IVt8ThnEOsC4hKyxaW4sxxSiWEMBABpAiAKkQ8mWM1VTNASm8BwrY/6IEAUAaAYh6gau+WEgc/5bLmLlc1VVP0ulipIJldSjF9DHGgoAEBGEqBu45oeBWLl/0cXnRQjdI9L/IWR2+dz4cwzIlgcAaKFri8/SQIhCX5Sbdo3orOUkva9DlI6bSzjAWBnze64zAEA731No2Qlc89AFLJ/+hLIiqnt6LIso1lAAAAd+QIgCDAqWz35cxu4coKPZ2K55hCgAgAO45t0Yuw91KeQqzBCfw3IZx/cj/4ayiI5xbz8TDw0A4AZCFEKS08N5L+Jzg/gcnBBCdD6iNZRseQAAR5QQ3RslTeBbLkkNW8alaPYikjaEtIzKLsCadD2SYDzjlgcAcEcJUdxIAHYQn3G4jPmnkX95DKGLNRQAwAPqiLozVpkXSI9LjN+7qqp+lFjCR0RocKZqVQzZqhQAYPIoi+iWhJxWqCWaL2exZG3lTzwE8QlZU3QojsQLAwD4QbKSO9QSzYujIT5jMZPWngupMwr/ZzMxIUpsKACAJ8o1TxJOO2O2AiyF2FblS7znR6PAfAwRehmHO/ntv6uq+sJGx8parNVTASEKAOAJFlF3rqdyoAkTQ2w9a5bP2HGeKxGgNisfLl07l2v3NsUDM3ghjhgAwB89RhTaWSAYkueoudtTyGBeaa+mbkHEpdp5nIgQxRoKANAB3SIaoq3e1JkjRJPkRbN6pnB9XMWnDptBOzvZXKTskThTtgkAoBu6EN2ROd/KggdOL4aKEdWtnttErIldxKcOFtF6HgPUFO0DlRYAADqCEPWDhJJ+dB2/swjObUKF5Wea8FwO4E3A0l7PZgJCFAAAOqALUQLt2yFzPhwvmvhMxW2ti88hywrtB/yuHDkkXFP0iBAFAOiOaRGFZujH348mi2iKwrOSzYcSn2N5DLj32km1pigiFACgB7oQJVnCDTLnu6Pc10ctsSiVBCOdhZRZWgbafDCf2tlIrGhqCZW09AQA6IFZR3SP1a8VhGh3fpGxSzGxQ4/3DJ2hzXxq55RgTdE9IU0AAP0whegOIdoKcaLdSc3lvhwh3rMLeCPcWCcmRKkdCgDQE5sQnULx6Jgsyz31ybPQLJ+pbLhIVHJnm1hNUYQoAEBPTCGKZaYdSjhNh5nmbu9a33NsuOf8uIi/DwkcxzO1QwEA+mOziNJhqZkrcesSG5YmKVo9m0CI+pGKEMUaCgAwAKYQreTBmGKZlJRYIESTQY/1HKKwfGgQon4cpNRXzOYbtPQEABiI7y1fw4OxHdzz8VDu9kcRJX9VVfVFNk9TE6F73LudiG2NRIQCAAxEnUUUmkGIhkW3eOZU1QFB042NbD5iQe1QAICBsAlR4kTbQYiOy1J7xXTBjg1CtBsXK/JTpAofR+q+AgAMh02IVgkWjk6NaxKWBqUU4alzRtD0ItYahTUUAGBAEKLdIWGpGzNDeJbaQAFraD82kWqKct0AAAakTogSJ9rOgoeSEwsRnItI7TNThbnTn8sYvg/4ey9sPgEAhqVOiJ6kYDNlnOqhw9K3zEVwLgpzs/tC+Z9heAwsRKkdCgAwMHVCtJIHJUK0ntITlmYWaycJbm4gQofhICWwQoR3sHkAABiBNiEas0RK6lyJACsh4WShWTuV8ER0dgdBMxyPgdapDTVfAQCGp0mI4p5vJzchOtc6FSnhWWoy0VgcEaKDEmrDzDUDABiBJiFa4Z5vZTnBuLG5JjJVBvsMwRkMBM2whNgws3kAABiJNiG6FtcXblg7vnGiKsFprKoESlzqvzXXXmSsx4c6lMOzHlmIIkIBAEaiTYhW1BRt5EaEn2vs2MYQ9Wav8UNLeRhdaOr/xkZhGlD+Zxw2I3eDY/MAADASLkL0ESHayNLDYrIzShqZ7nDKHeUN5X/GYz1SKac9mwcAgPH43uGbd7IYgx0f9zyNAsrljBAdlbHGlmsGADAiLhbRKmCJlCniU9ie3uLlgnt3XHYj1RQtXYhexvWXQL8VsjzWvSXMaUwo/QVQw3evr6+uY3MiFrGW7xzfd1n4/o5wfBCfn3Dxjo5KzBuKE5tHAIBxcbWIVmLR+cD1sLJ0dLufpBQM2etl8YQIDUJbsh8AACSGS4yoonQXVRM+7nniRMvjofQBAAAAsOEjRA9i2YFvQYhCHc9Y6QAAAOz4xIhWEn/1F2NpxTVOlDEsi1/YfAAAANjxsYhWWEUbcbWKHqSUD+TPCyIUAACgHl8hWhHvVgvueTDhXgEAAGigixDFKmrHR4jSuzp/sIYCAAC04BsjqiDO0Q5xoqCgbigAAEALXSyilTxgPzO43+ATJ3oMeFwQFuqGAgAAONBViFYS/0bSzdcQJwpnYkMBAADc6CNET/TP/gaEKDxiDQUAAHCja4yozoGWlV9B3/lyuYRbLGSTBgAAAC30sYgq7hjkr1g5vu8iVvaBjgnCcI8IBQAAcGcIIbqVNobwL7jny+SFslwAAAB+DCFEK7GKkrj0L9QTLY8zngEAAAB/hhKiJzKF/+NG4j9d2CLgs4AEJQAAgA4MJUQreRi/cBH+wTVOtMI9P3n2bMIAAAC6MaQQrXDR/wfu+XLAJQ8AANCRoYXoAevQP5CwVAYfq6ralT4IAAAAXRmijqiNi5XvTeFX5WcPkbKT2FKYDi+eGw4AAAAwGNoiqrijlzpW0YwhS76dpfECAAD4hrEsopU8hP4oeMh9LGalj9XU+JXY3m9YiTi/zOWrhve9iAdgW9AYLiztkNfygrCYm/6dNKKYOks5j5nMt6Z78Gzcg4QX9efOYpy4Z2zd+GHE795KDN2HEX8jZW49jk2VcWpaPCANnhChX7EQQeUaWnIrr/cy5xcFlL6aWdYDvCBx8FmXp8TSIxzuSrsPP0jlj3vmZC/mlrnlWsaxeMZyzSseCu+65FPGCXGTPvtMrCdDsZCHV9f45hP1VwGicyMeOdNqDxCEsYVoJebqUnuqEyeaD2fZWNBL/l9mMmf7WPF9XNOLguNylyTGQQDeJ1L1ZiZrLXO+EEII0VPB9UWxiObDCuvdV9zXiNDLpvOdVI34Tl6/yOuj4SFpE6J38p7LGvJnYUL0XtaEk1ireCiDL79p9556XeLbPzc8jz9EnGsqPODvqqp+Z86Xw5gxojo7eZCXlpBzLbEjLgLmJIkcucYwTZnfsFh/g22T9VQjFrfGnzNHYf9l0COeFp8KPncYhl3NurURy+fFFf/W8v/vIq13zPlCCWERVWzFUlIaWEWnzROxU1ZscaGu8bMnMsYBoqI8lbYcDps4BRiNkEK0kofP58IuJ0J0uuypF2plbvnHF+JnASZH3eYRtzgEI5RrXkfVOitl13Ur5+vykD5II4DrAMcFzexZjL1YJH58qr7i3BDSpwYXpg9z+X5zHLaUcfkHPeFqKWudem0HiL+eyfeq8d9q1zYGKvxkrr12ckzbhEJ9DrLWdal8sZLx1tdJdU1d6pPOWtaNec0avGt5nq6MuVBpc2GnzQ1f6pIGdz3v8bq1SeEzX8zvMD9njs1JqydruwdtY7kdfA5fCtpHem1ey2HlMcaPBY1LqpxeX1/nEe+NKbxs3Pc87mXH+bCs+b7F6+vr+vX19eDwHZdr/vD6+jrrcMzbDsf8MNC5q8/bznHhcPz6504O5z+z/E7T+nbvOP5rx3tOZyP/tpJjN9m2fP615j3q9eD5/krOYe1wvqcB7pe2Y627L8yXbf42ffa+ZrxtY9X0PUPf73XzoO7YXJ/LDx7f63Kc6j66jOPO8bsOjsdrzoOlNjZN9+Hl/O6Ma9N23247rJfWV2jXvE5JZZ183PPEzsXlrFlsoB7bvfspoVCGtWTav3X0MFxJxrDPLn8tCZgpJBjawnrarsXSGJsrh7XKZhGy/bYq7/XJcfzfimXJx7KuLNC/11Rw6HMPLyzNWNpa+67kHFy8fVcyNlNa7/Vr6lK27VbujxBrwqphHti4dfB4zeR6fhi42YxKYP7kYYm+lvPzLa+1lPH/veU+vJLkUFUm7w+H+/Z2qPyJmEL0JINUghj1EaI7+vRHQ4lQ2rK1U/cA/SIPK5uLKSRdRciN42K/Tiy8yHY92tYdm0BoEw3md9Y1LNl2EOhXImpd3ZzXLXH1fYSobTzvG76zSRA38TZy7U5b16861h03XV8CiNEugqhp7sx6Nuto4tAjnnsYQ+0AAA1PSURBVP6D59p671l9ZO35/rdDrPUxYkR1lBgd64KnwpUsVK4CZ0vmYnAQoX6sZZGz7ZovD6u/pOLAQyTr8tqwaJ21GDH1EFjU9Ma/axEHq4b789mYQ6tAa9vOEl9+3bLu2ITqbUvJOdOKZHuYP9Sc85MRD7qSsdbH/1r+zVVYmPNPH4OuMWy2439usV7axuEsn1H/by7nZoq5eznfGMl+dZsVc+zualqIHuXYd1qcrnlNK3nPxjhHVbJQYY7LsWYemuNkWvYrGXtz46As6Oqcm+bHY80cPlrOo8s9/miUq3qxxL4uasb83qNCiX4dzlpd5kqukzlu5nk8aWO4rNmIrHpbRgeMUenzmnnESkyVR4/xWWU+FiniE8fL69/XYqBYsbqX7Xt8Pr+W+64pVnJWEwvVFK9oe/+u4TN3lvebMaLmy/f9VU18ed2607TG1P3WwvJeM0ZsVjMn7jy+c+cxLop741iWNfFrJuacsh1PW+ys7fruGj5jiyGtGx/XV5cY0br7d2N5r23Orz2/d4w5X3fuTev5rGVNmFu+r+l86+69thjRjcNzxxZH6xvX/Cq/ZbtX6+JATzVjZPt+23zxesV0zeuU4Kb3ycDeFNqJKgZn6TZC6Sx/djKv20JJVKzYJrDL/k4sB01W7lPNbr7uOFc11pemuOJQFmGbxa5u3Wly29e5Uc3verZYp1YWa9jHBmvizlLSz9e69M5iUeyaGV0X4tD0XTbrVNNn7i3re8gKHTOti5EtlMC8H2xz/tgwT3Y1/8/VijcETfdcWzUF23E+t4QX+M61k4xr23Nna9FFvmuoulbmMdatfZUW72xie3/vqiCpCNFKE6N1MUdT58ZzAtHJZ3yUgECEdkclmHx0+IY3DQ+p2Ofgik3APSRSQ9UWX25bd8zyeeaae10jjMxzt903tvFpS8ixfY+rMNsPmPBjc8l/blmL5zVu/DYhZH7nGBu0R/mdB62TkmqhWZdw9Gw5Ntu1aHPFbixz8SpgmTefvAyXz4YU0Sbm2uJb3rFpfbKtffuGOW+GU1RDJGumJEQrbZfwlMCxjAHF7dOBmNDhOMli95PDvauyM6daHcL2UE7pXFzEofl3m9XF3CzYklpsDytTaNTF+Q3FUBsAW5b83kGA1NV9bCPEunMj1+yDvN63iIa6Bh428ejyfOqzwfDBNpYfOnpgZjXW3ylXUWk6dtvYBdcesZOV6lBm5PdpHl5nfIJ6N4X32h4TROg4HDR3uHrVZRG/lQd2DBFnFtL2sdLYHlIpdZRaW9ZNM/nHJkQXhmVvZTTiMAXEvuYBZ7PWtGWFx66wMLPMw7ZSTQqbsFo4nHNqzTKea9y3Vc394SLMtpa5OEZzh01NI5g38trXJEvZsJ1rSO+krai9OWZDVtVJYu1KVYhWWmxXTmLMp8vSSRYHW9YcdGcvD1nqhI7HSXMFNglS14dDH1SHG9UFZuiuZanNI1v2/I2WCT8z1pSjfGZjuOtVTVEl0Ezx6rqBuLZYGlNiIa5qnb5rxJQqnjxrLvs6zHvXVQjZ7uuxNh2q9qWNG9ERj9rLZ80Z8x5XVQbMjWCs44lCaq55k8ti90tmiTu45+Oxb0kqgWFRgnRek4h4NXK8qCod9UXEV18ROpWWr03ueXO8laC0xfTp73Up2zTk+ITyVtg2SLNM2rI+STyf+fooCV4/yrzwtfj1WT/HEqJb0QpNIlk1rTgk0JJ4Icd8Ec9vMy9f2UrKFlHFVha4dSYXa+VhTcA9PxxPCSbJlEJTveDlUN05DFIrOB8Sm3tejXOTZdOsvapqippxc3VueZuVqWt8XUyX4bV05XrXMXRk3+H4xwhRWY/kVu4j0se8rlutM1BdjeNKBKl6bwyjxKKhYkGRTEGIVlqZmHUGrmofq8FJFrWid0sD8NtIYgfcUdbR341PjGF5uqsRoS+yhuwMi9vS4tazPcCnElNsc8+rdUdPVjEFpSlEq5oyRHWeGtv4bBPfAKqEJNucUS5rX7Fyn3nVkz7Po7HvoZPmfl82rAVXsh7FmJtriwg9y/FsLWPUpUvZpEjdNa+jMup/S+eQOuHSz1mH3vPdOYu7BhGaBqEezrZM53faZrbrwzBkzFtfTLFoW3fM++JgKc2ysLgxfUKGUh0fhSqldF9Tbqht/bXNiRzc+jrmnKgcr2ts97faBP1YUxbS1WMy5HnYYkGPMp6PpSbQTkmIKh4ziBslTnR89poLBNIglCgxF/oha02a6851omLLdr6m9ce2tpifWxoP4mPLw9KMBb6diDA71VjHbltKONnGYiqxxK7YLMIu52h7j896PNS8UUYsm6A2RabtXIcUonU1WX1CFrITq1MUopVM5vmEi9/7CNFD5h2nxuBzxPgfqMc270Nco7ZF3sc9Z3sItH1+CPef70PZVtxefwg+1YzL2hDb18aD2KUTjEmf4uIh2Vq6PFVawp3r+d5lZhWtO8cmzOoMCh8RNbRF1XYe5nU61Gw224S36z3uOy/MUnNVYuXiBmGqQrQyXPVTs47inh8H1a4zZheMUriTB7TrwnpXU8bHx+Lf9cF02yAk6mLI6rAd733DOCwGSprqYmWzuefr/p/r57p0SXp0vHbLBATcQwcXvdnE4cojHGgK1lPbNW2zFNvGq27zU4ePp8Flftm+z7Wg+2PD3GxKjHKhTgvMSklqmrIQVahFbmpWQ9/e89DMiyw0jFUYHkRY/q21EVzJvNZfTfWAjy3XyyYI9ELhCy0poelzlfyO/r6FPCx9q1LYjvdKq+6hczdgaMiN8eBX8a5ND+A68XRuGfc6EdXmlq9qujRdtSQtqWvxRwKbyC4uets4v9Uys01m8huHjt1/QnOq6Zj2SeaKfvwqHMpmDW3bxNgskWutnJaqOGPeZwupcnCQa2Qb83vLhrCuGYXt3rix3OMqrvNTy3np2NaDW/lNddwLOd5DTWJYbqEfVfX6+prT6+H19fX0Og0OnuO+m8h5heZyve8zm8epvxYDXeNly3luHL/n0fjcQ4djMdeNecNxrVu+Z+vwew8D3e9tc/9g+Yw5Xq6/7/K5Sq5rE1vtZY775e+zhu822XreK66ff7S899QwL5rm6kE7X9u4rge4321zvu3+8nnNej5bXeaOy31j+y7btXrVxryOpnvQ9ViaqBt/2z3ZhDnuTXO+yzwwaVubbGPTa37lYBHVeZDdhC0oOTXM2Ks2cM9/y4tmFYNwDGG1eudgLXS1btuywX08JL9ZfqvJSmXLsFZc1ZRa+dXj+yuPc2+zjrgkJNmwvcfVuruV61vHrfYy3Y5jNzlwxddFf9cw566187VZuN5OIKZU1QLuEgb35LhmuD7jzDlf59q+bSh7tG95btx7nuvZco/XPd995vfZcr6pW9C9yU2IVmLOXspCmHrsqM+ExOX8f9RNT5ekOPQZ871UvXAVQy6C8tp4kJ9ahIHiLOuErcVh0yZRPZRdjk39xsbYILc9TB4d1682IWqOs4t73fa5Nne+7fO+a/BZuv6ksOn2ddGrOeGbQHuU+2EKCSiqnrePoeejx3PO9X437x3f8JcXOY+mMVfn6tLOVHXs2xjzvW5zsZXnV9u9ocLNdsa8Mte7yfPdxSyaMTPZ2ZpdRlLh6Lm72VHc/p+s1occMwcnxkzr375oKbi8l7nbpdPLTOsIZFrPXmTx3zSI4zujz/xZ662+1ubRzBBaWyMetQ7VxcW8L5Vwe9CO7U57KO8crEQqBs0Wb/diOYc6DloyhU9zB707VdfOZDPtGtjmyFnGWl3HtnMxr8nBU7j6fv7OskafWsZQFVJf1iSx7LVzHiqGeGnZlKxH3KivtJhw8xxf5Ly6/P5MazCgf+9Ru29t82SmHdO8plbntsMapL73zjJ/VYMMff7o82XXsnnT7w2dnWVumNe3bmy7zAPznti2jJHtnnBZK2vJXYgq5nIxUuxO8LNHSYt7z8DonHjREl8gbdRCOHQN11nitWHHPL65vHKoi6s8GaV4M3K6dgCDU4oQVahM0z6lFobms0fMncoOLImjjA+hCQAAAJmRY4xoE6oQ/jvH2I8Q+NQTtRWpzpWjXCdKMgEAAGRKaUJUsU5IkPpmz+cuynQBSqUAAACAjClViCpSEaQ+SQC5ijMEKAAAQGGUFiPaxkriEUMnNflmzx8Si3Ptgy3zEAAAAAqgdIuoiWoD+HNNS7OxKNE9/yT185aIUAAAgDJBiNrZibv8R6m7F8JtX4J7/ijj+ePAfbgBAABgguCad2chbntbYe0hyNU9rwp7P1IDFAAAAHQQot1Yaa8hRekvHlbCx4Q7Rp21DhiUXgIAAAArCNH+DClKfdropVbc/qgJT1zuAAAA0ApCdFgWWv/dLpn3Z2kT6EpM9/xZ60nb1OsbAAAAwApCdFyW2mvhaDH91cOdHbL3/F5iPHciPon3BAAAgF4gRMOykNdcBOrcYtH0cc9fPv/XCGfwIhbOnfY6jfA7AAAAUDA/cPGDsquxJC6NP105iKXyxvNzexGWB+OF4AQAAIBgYBGdPsvqWwF7sgheRCYAAACkQ1VV/wOio3qW3GYbgwAAAABJRU5ErkJggg==" alt="ViP Verkehrsbetrieb Potsdam">
+    <div class="topbar-title">Verkaufsauswertung</div>
+    <div class="topbar-actions">
+      <button class="tbtn hidden" id="btn-add" type="button">Datei hinzufügen</button>
+      <button class="tbtn" id="btn-settings" type="button">Einstellungen</button>
+      <button class="tbtn" id="btn-print" type="button">Drucken / PDF</button>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+  <section id="start" class="start">
+    <div>
+      <h1>Verkaufsdaten auswerten</h1>
+      <p class="muted">CSV-Datei der Fahrschein-Abrechnung hineinziehen – fertig. Die Daten bleiben auf diesem Rechner, es wird nichts hochgeladen.</p>
+      <label class="drop" id="drop" for="datei">
+        <b>CSV-Datei(en) hier ablegen oder klicken</b>
+        <div class="sub">Mehrere Dateien (z. B. ein Jahr je Datei) können gemeinsam ausgewertet werden.</div>
+      </label>
+      <div id="ladestatus"></div>
+      <p style="margin-top:12px"><button class="btn sec" id="btn-demo" type="button">Mit erfundenen Beispieldaten ausprobieren</button></p>
+    </div>
+    <div class="card">
+      <h2>So funktioniert es</h2>
+      <ol class="steps" style="margin-top:10px">
+        <li><b>Datei laden.</b> Zeichensatz, Trennzeichen und deutsches Zahlenformat erkennt das Dashboard selbst. Auch sehr große Dateien (mehrere Hunderttausend Zeilen) werden blockweise gelesen.</li>
+        <li><b>Prüfbericht ansehen.</b> Die Summenzeile der Datei wird mit der Summe der Zeilen abgeglichen; Auffälligkeiten stehen im Tab „Prüfung“.</li>
+        <li><b>Auswählen und auswerten.</b> Filter oben, Tabs für Standorte, Produkte, Zahlung und Zeit. Im Tab „Freie Auswertung“ legt man selbst fest, was in Zeilen und Spalten stehen soll.</li>
+        <li><b>Exportieren.</b> Tabellen als CSV (Excel-tauglich), Diagramme als PNG, ganze Berichte über „Drucken / PDF“.</li>
+      </ol>
+      <h3>Erwartete Spalten</h3>
+      <p class="muted" style="font-size:14px">Standort, Datum, Produkt, Anzahl, Betrag (Pflicht). Optional: Geräte-ID, Produkt-ID, Einzelpreis, Preis Ident, Preisstufe, Zahlungsart, Zahlkartentyp, Buchungsdatum. Andere Spaltennamen lassen sich in den Einstellungen zuordnen.</p>
+    </div>
+  </section>
+
+  <div id="app" class="hidden">
+    <div id="demo-banner" class="demo-banner hidden">Beispieldaten – alle Zahlen sind erfunden.</div>
+    <div id="dateien" class="files"></div>
+    <div id="filterbar" class="filterbar"></div>
+    <div id="kpis" class="kpis"></div>
+    <nav id="tabs" class="tabs" role="tablist" aria-label="Auswertungen"></nav>
+    <div id="panels"></div>
+  </div>
+</main>
+
+<input type="file" id="datei" accept=".csv,.txt,text/csv,text/plain" multiple hidden>
+<input type="file" id="cfg-datei" accept=".json,application/json" hidden>
+
+<dialog id="dlg">
+  <div class="dlg-head"><b>Einstellungen</b><button class="tbtn" id="dlg-zu" type="button">Schließen</button></div>
+  <div class="dlg-body" id="dlg-body"></div>
+</dialog>
+
+<script id="dash-config" type="application/json">
+{
+  "version": 1,
+  "spalten": {
+    "geraet": [
+      "Geräte-ID (int.)",
+      "Geräte-ID",
+      "Gerät",
+      "Automat"
+    ],
+    "standort": [
+      "Standort",
+      "Verkaufsstelle",
+      "Stelle"
+    ],
+    "datum": [
+      "Datum",
+      "Verkaufsdatum",
+      "Verkaufstag"
+    ],
+    "produkt": [
+      "Produkt",
+      "Produktbezeichnung",
+      "Artikel",
+      "Fahrschein"
+    ],
+    "produktId": [
+      "Produkt-ID",
+      "ProduktID",
+      "Produktnummer",
+      "Artikelnummer",
+      "Artikel-ID"
+    ],
+    "einzelpreis": [
+      "Einzelpreis",
+      "Preis"
+    ],
+    "preisIdent": [
+      "Preis Ident",
+      "Preis-ID",
+      "Preisident"
+    ],
+    "preisstufe": [
+      "Preisstufe - Druck",
+      "Preisstufe",
+      "Tarifbereich"
+    ],
+    "anzahl": [
+      "Anzahl",
+      "Menge",
+      "Stück"
+    ],
+    "betrag": [
+      "Betrag",
+      "Umsatz",
+      "Summe"
+    ],
+    "zahlungsart": [
+      "Zahlungsart",
+      "Zahlart"
+    ],
+    "kartentyp": [
+      "Zahlkartetyp",
+      "Zahlkartentyp",
+      "Kartentyp"
+    ],
+    "buchung": [
+      "Buchungsdatum",
+      "Buchung"
+    ]
+  },
+  "grossbuchstaben": [
+    "KDZ",
+    "HNC",
+    "PMSG",
+    "MAZ",
+    "REWE",
+    "CIGO",
+    "STEP",
+    "DB",
+    "EBE"
+  ],
+  "ersetzungen": {
+    "VIP": "ViP"
+  },
+  "standortArten": [
+    "Kundenzentrum",
+    "Serviceagentur",
+    "Verkaufsstelle",
+    "Sonstige"
+  ],
+  "standorte": {
+    "KDZ HAUPTBAHNHOF": {
+      "name": "Kundenzentrum Hauptbahnhof",
+      "art": "Kundenzentrum"
+    },
+    "KDZ PLATZ DER EINHEI": {
+      "name": "Kundenzentrum Platz der Einheit",
+      "art": "Kundenzentrum"
+    },
+    "VIP SERVICE AGENTUR": {
+      "name": "ViP-Serviceagentur",
+      "art": "Serviceagentur"
+    },
+    "VERTRIEB": {
+      "name": "Vertrieb (intern)",
+      "art": "Sonstige"
+    },
+    "DR ECKERT AM MOOSFEN": {
+      "name": "Dr. Eckert Am Moosfenn",
+      "art": "Verkaufsstelle"
+    },
+    "DR. ECKERT AM MOOSFE": {
+      "name": "Dr. Eckert Am Moosfenn",
+      "art": "Verkaufsstelle"
+    }
+  },
+  "arten": [
+    {
+      "id": "Fahrausweise",
+      "farbe": "#006A4D"
+    },
+    {
+      "id": "DB-Produkte",
+      "farbe": "#1467A8"
+    },
+    {
+      "id": "Einzahlungen",
+      "farbe": "#F39200"
+    },
+    {
+      "id": "Guthaben",
+      "farbe": "#C23B3B"
+    },
+    {
+      "id": "Souvenirs & Sonstiges",
+      "farbe": "#7A8A84"
+    }
+  ],
+  "restart": "Souvenirs & Sonstiges",
+  "produktgruppen": [
+    {
+      "muster": "^Guthaben",
+      "gruppe": "Guthabenquittung",
+      "art": "Guthaben"
+    },
+    {
+      "muster": "^ABO-Einzahlung",
+      "gruppe": "ABO-Einzahlung",
+      "art": "Einzahlungen"
+    },
+    {
+      "muster": "^EBE",
+      "gruppe": "EBE-Einzahlung",
+      "art": "Einzahlungen"
+    },
+    {
+      "muster": "^DB-Produkte",
+      "gruppe": "DB-Produkte",
+      "art": "DB-Produkte"
+    },
+    {
+      "muster": "Modell |Combino|^PIN |^Pin |^KWK|^Buch |Stadtplan|Tatra",
+      "gruppe": "Souvenirs",
+      "art": "Souvenirs & Sonstiges"
+    },
+    {
+      "muster": "Restabfallsack",
+      "gruppe": "Restabfallsack (STEP)",
+      "art": "Souvenirs & Sonstiges"
+    },
+    {
+      "muster": "^Mobilitätsticket",
+      "gruppe": "Mobilitätsticket Brandenburg",
+      "art": "Fahrausweise"
+    },
+    {
+      "muster": "^Einzelfahrausweis",
+      "gruppe": "Einzelfahrausweis",
+      "art": "Fahrausweise"
+    },
+    {
+      "muster": "Kurzstr",
+      "gruppe": "Kurzstrecke",
+      "art": "Fahrausweise"
+    },
+    {
+      "muster": "^4-Fahrten-Karte",
+      "gruppe": "4-Fahrten-Karte",
+      "art": "Fahrausweise"
+    },
+    {
+      "muster": "^24-Stunden-Karte|^Tageskarte|^Gruppentageskarte",
+      "gruppe": "24-Stunden- und Tageskarten",
+      "art": "Fahrausweise"
+    },
+    {
+      "muster": "^Anschlussfahrausweis",
+      "gruppe": "Anschlussfahrausweis",
+      "art": "Fahrausweise"
+    },
+    {
+      "muster": "^Monatskarte",
+      "gruppe": "Monatskarte",
+      "art": "Fahrausweise"
+    },
+    {
+      "muster": "^7-Tage",
+      "gruppe": "7-Tage-Karte",
+      "art": "Fahrausweise"
+    },
+    {
+      "muster": "^Jahreskarte",
+      "gruppe": "Jahreskarte",
+      "art": "Fahrausweise"
+    },
+    {
+      "muster": "^Startkarte",
+      "gruppe": "Startkarte (Abo-Start)",
+      "art": "Fahrausweise"
+    },
+    {
+      "muster": "Freizeit-Ticket|Brandenb.*Ticket|Brand\\.-Bln",
+      "gruppe": "Freizeit- und Brandenburg-Berlin-Tickets",
+      "art": "Fahrausweise"
+    }
+  ],
+  "kartengruppen": {
+    "Girocard": "Girocard",
+    "MAESTRO": "Girocard",
+    "Visacard": "Kreditkarte",
+    "Mastercard": "Kreditkarte"
+  },
+  "storno": {
+    "art": "Fahrausweise"
+  },
+  "schwellen": {
+    "buchungsverzugTage": 5,
+    "ausreisserFaktor": 5,
+    "stornoMinQuote": 0.02
+  }
+}
+</script>
+<script id="dash-kern">
+/* ViP Verkaufsdashboard - Kern ohne DOM.
+   Einlesen (blockweise, auch für Millionen Zeilen), Zuordnung, Filter,
+   Auswertung, Prüfung. Getestet mit: node verkaufsdashboard/test/dashboard-test.mjs */
+var DashKern = (function () {
+  'use strict';
+
+  var TAG = 86400000;
+  var WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+  var WT_KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  var MO_KURZ = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+
+  /* ======================= Zahlen, Datum, Text ======================= */
+  function norm(s) { return String(s == null ? '' : s).toUpperCase().replace(/\s+/g, ' ').trim(); }
+  function normSpalte(s) {
+    return String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]/g, '');
+  }
+
+  // "2,30 €", "-22,60 €", "976.264,26 €", "1234.5" -> Cent (ganze Zahl) oder NaN
+  var centCache = new Map();
+  function cents(s) {
+    if (s == null) return NaN;
+    var c = centCache.get(s);
+    if (c !== undefined) return c;
+    var r = centsRoh(s);
+    if (centCache.size < 20000) centCache.set(s, r);
+    return r;
+  }
+  function centsRoh(s0) {
+    var s = String(s0).replace(/[\s €]|EUR/gi, '');
+    if (s === '' || s === '-') return NaN;
+    var neg = false;
+    if (s[0] === '-' || s[0] === '−') { neg = true; s = s.slice(1); } else if (s[0] === '+') s = s.slice(1);
+    if (s[s.length - 1] === '-') { neg = true; s = s.slice(0, -1); }
+    var lc = s.lastIndexOf(','), ld = s.lastIndexOf('.'), dec = -1;
+    if (lc >= 0 && ld >= 0) dec = Math.max(lc, ld);
+    else if (lc >= 0) dec = lc;
+    else if (ld >= 0) dec = (s.length - ld - 1 <= 2 && s.indexOf('.') === ld) ? ld : -1;
+    var ip = dec >= 0 ? s.slice(0, dec) : s, fp = dec >= 0 ? s.slice(dec + 1) : '';
+    ip = ip.replace(/[.,]/g, '');
+    if (!/^\d*$/.test(ip) || !/^\d{0,2}$/.test(fp)) return NaN;
+    var v = (+(ip || '0')) * 100 + (fp ? (fp.length === 1 ? +fp * 10 : +fp) : 0);
+    return neg ? -v : v;
+  }
+  function ganzzahl(s) {
+    var t = String(s == null ? '' : s).replace(/[\s .]/g, '').replace(',', '.');
+    if (t === '' || !/^[+-]?\d+(\.0+)?$/.test(t)) return NaN;
+    return Math.round(+t);
+  }
+
+  // "01.01.2025", "1.1.25", "2025-01-01" -> Tag seit 1970 (UTC) oder NaN
+  var datumCache = new Map();
+  function tagVon(s) {
+    var c = datumCache.get(s);
+    if (c !== undefined) return c;
+    var r = tagVonRoh(s);
+    if (datumCache.size < 5000) datumCache.set(s, r);
+    return r;
+  }
+  function tagVonRoh(s0) {
+    var s = String(s0 == null ? '' : s0).trim(), m, y, mo, d;
+    if ((m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})(?:\D.*)?$/))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+    else if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\D.*)?$/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+    else return NaN;
+    if (y < 100) y += 2000;
+    var t = Date.UTC(y, mo - 1, d);
+    var chk = new Date(t);
+    if (chk.getUTCFullYear() !== y || chk.getUTCMonth() !== mo - 1 || chk.getUTCDate() !== d) return NaN;
+    return Math.round(t / TAG);
+  }
+  function datumVon(tag) { var t = new Date(tag * TAG); return { y: t.getUTCFullYear(), m: t.getUTCMonth(), d: t.getUTCDate() }; }
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtDatum(tag) { var o = datumVon(tag); return p2(o.d) + '.' + p2(o.m + 1) + '.' + o.y; }
+  function isoDatum(tag) { var o = datumVon(tag); return o.y + '-' + p2(o.m + 1) + '-' + p2(o.d); }
+  function wochentag(tag) { return ((tag + 3) % 7 + 7) % 7; } // 0 = Montag
+  function isoWoche(tag) {
+    var thu = tag - wochentag(tag) + 3, y = datumVon(thu).y, jan1 = Math.round(Date.UTC(y, 0, 1) / TAG);
+    return { jahr: y, woche: Math.floor((thu - jan1) / 7) + 1 };
+  }
+
+  /* ======================= CSV: Zeichensatz, Trenner, Parser ======================= */
+  // Zeichensatz aus den ersten Bytes: gültiges UTF-8 oder Windows-1252 (Excel/Kassensysteme).
+  function waehleCodierung(u8) {
+    var bom = (u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) ? 3 : 0;
+    var head = u8.subarray(bom);
+    // an einer Zeichengrenze kappen, damit ein abgeschnittenes Mehrbyte-Zeichen nicht täuscht
+    var end = head.length;
+    while (end > 0 && end > head.length - 4 && (head[end - 1] & 0xC0) === 0x80) end--;
+    if (end > 0 && head[end - 1] >= 0xC0) end--;
+    try { new TextDecoder('utf-8', { fatal: true }).decode(head.subarray(0, end)); return { codierung: 'utf-8', bom: bom }; }
+    catch (e) { return { codierung: 'windows-1252', bom: 0 }; }
+  }
+  function erkenneTrenner(text) {
+    var counts = { ';': 0, ',': 0, '\t': 0, '|': 0 }, inQ = false, n = Math.min(text.length, 6000);
+    for (var i = 0; i < n; i++) {
+      var c = text[i];
+      if (c === '"') inQ = !inQ;
+      else if (!inQ && c === '\n') break;
+      else if (!inQ && counts[c] !== undefined) counts[c]++;
+    }
+    var best = ';', max = -1;
+    for (var k in counts) if (counts[k] > max) { max = counts[k]; best = k; }
+    return best;
+  }
+  // Parser für vollständige Datensätze (Anführungszeichen, "" als Escape, CRLF).
+  function parseCSV(text, delim) {
+    var rows = [], row = [], n = text.length, i = 0, d = delim.charCodeAt(0);
+    while (i < n) {
+      var c = text.charCodeAt(i), field, m;
+      if (c === 34) {
+        var j = i + 1, f = '';
+        for (;;) {
+          var k = text.indexOf('"', j);
+          if (k < 0) { f += text.slice(j); i = n; break; }
+          f += text.slice(j, k);
+          if (text.charCodeAt(k + 1) === 34) { f += '"'; j = k + 2; continue; }
+          i = k + 1; break;
+        }
+        field = f; m = i;
+        while (m < n) { var cc = text.charCodeAt(m); if (cc === d || cc === 10 || cc === 13) break; m++; }
+        if (m > i) { field += text.slice(i, m); i = m; }
+      } else {
+        m = i;
+        while (m < n) { var c2 = text.charCodeAt(m); if (c2 === d || c2 === 10 || c2 === 13) break; m++; }
+        field = text.slice(i, m); i = m;
+      }
+      var t = text.charCodeAt(i);
+      if (t === d) { row.push(field); i++; if (i >= n) { row.push(''); rows.push(row); row = []; } continue; }
+      row.push(field);
+      if (t === 13 && text.charCodeAt(i + 1) === 10) i += 2; else i++;
+      rows.push(row); row = [];
+    }
+    if (row.length) rows.push(row);
+    return rows.filter(function (r) { return !(r.length === 1 && r[0] === ''); });
+  }
+
+  /* ======================= Wachsende Spalten, Wörterbücher ======================= */
+  function Grow(Type) { this.T = Type; this.a = new Type(1 << 14); this.n = 0; }
+  Grow.prototype.push = function (v) {
+    if (this.n === this.a.length) { var b = new this.T(this.a.length * 2); b.set(this.a); this.a = b; }
+    this.a[this.n++] = v;
+  };
+  Grow.prototype.view = function () { return this.a.subarray(0, this.n); };
+  function Dict() { this.map = new Map(); this.list = []; }
+  Dict.prototype.id = function (s) {
+    var i = this.map.get(s);
+    if (i === undefined) { i = this.list.length; this.map.set(s, i); this.list.push(s); }
+    return i;
+  };
+
+  var SPALTEN = ['geraet', 'standort', 'datum', 'produkt', 'produktId', 'einzelpreis', 'preisIdent', 'preisstufe', 'anzahl', 'betrag', 'zahlungsart', 'kartentyp', 'buchung'];
+  var PFLICHT = ['standort', 'datum', 'produkt', 'anzahl', 'betrag'];
+  var SPALTEN_NAMEN = { geraet: 'Geräte-ID', standort: 'Standort', datum: 'Datum', produkt: 'Produkt', produktId: 'Produkt-ID', einzelpreis: 'Einzelpreis', preisIdent: 'Preis Ident', preisstufe: 'Preisstufe', anzahl: 'Anzahl', betrag: 'Betrag', zahlungsart: 'Zahlungsart', kartentyp: 'Zahlkartentyp', buchung: 'Buchungsdatum' };
+
+  function ordneSpalten(kopf, cfg) {
+    var syn = cfg.spalten || {}, map = {}, belegt = {};
+    var keys = kopf.map(normSpalte);
+    SPALTEN.forEach(function (f) {
+      var liste = (syn[f] || []).map(normSpalte);
+      for (var i = 0; i < keys.length; i++) {
+        if (!belegt[i] && keys[i] && liste.indexOf(keys[i]) >= 0) { map[f] = i; belegt[i] = true; return; }
+      }
+    });
+    var fehlt = PFLICHT.filter(function (f) { return map[f] === undefined; });
+    var unbekannt = kopf.filter(function (h, i) { return !belegt[i] && String(h).trim() !== ''; });
+    return { map: map, fehlt: fehlt, unbekannt: unbekannt };
+  }
+
+  /* ======================= Sammler (mehrere Dateien) ======================= */
+  function neuerSammler() {
+    return {
+      cols: {
+        day: new Grow(Int32Array), buch: new Grow(Int32Array), cent: new Grow(Int32Array), einz: new Grow(Int32Array),
+        qty: new Grow(Int32Array), file: new Grow(Int16Array), rSt: new Grow(Uint16Array), rVar: new Grow(Uint16Array),
+        rStufe: new Grow(Uint16Array), rZahl: new Grow(Uint8Array), rKarte: new Grow(Uint8Array), rGer: new Grow(Uint16Array)
+      },
+      stD: new Dict(), prodD: new Dict(), varD: new Dict(), stufeD: new Dict(), zahlD: new Dict(), karteD: new Dict(), gerD: new Dict(),
+      varProd: [], varId: [], // je Variante: Produktindex, Produkt-ID bzw. Preis-Ident
+      dateien: [], n: 0
+    };
+  }
+
+  // Liest eine Datei blockweise: feed(text) ... ende().
+  function Einleser(B, cfg, name) {
+    this.B = B; this.cfg = cfg; this.carry = ''; this.kopf = null; this.delim = null; this.sp = null;
+    this.zeile = 0; this.maxF = 30;
+    this.fileIdx = B.dateien.length;
+    this.info = { name: name || 'Datei', zeilen: 0, ignoriert: 0, fehler: [], fehlerAnzahl: 0, summe: null, von: null, bis: null, summeIst: { qty: 0, cent: 0 },
+      codierung: '', trenner: '', unbekannteSpalten: [], produktIdVorhanden: false };
+    B.dateien.push(this.info);
+    this.vonTag = Infinity; this.bisTag = -Infinity;
+  }
+  Einleser.prototype.setzeCodierung = function (c) { this.info.codierung = c; };
+  Einleser.prototype.feed = function (text) {
+    text = this.carry + text;
+    var q = false, last = -1, n = text.length;
+    for (var i = 0; i < n; i++) {
+      var c = text.charCodeAt(i);
+      if (c === 34) q = !q; else if (c === 10 && !q) last = i;
+    }
+    if (last < 0) { this.carry = text; return; }
+    this.carry = text.slice(last + 1);
+    this.block(text.slice(0, last + 1));
+  };
+  Einleser.prototype.ende = function () {
+    if (this.carry.replace(/\s/g, '') !== '') this.block(this.carry + '\n');
+    this.carry = '';
+    if (!this.kopf) throw new Error('Die Datei ist leer oder enthält keine Kopfzeile.');
+    var i = this.info;
+    i.von = this.vonTag === Infinity ? null : this.vonTag; i.bis = this.bisTag === -Infinity ? null : this.bisTag;
+    return i;
+  };
+  Einleser.prototype.block = function (text) {
+    if (!this.delim) { this.delim = erkenneTrenner(text); this.info.trenner = this.delim; }
+    var rows = parseCSV(text, this.delim);
+    for (var r = 0; r < rows.length; r++) {
+      var rec = rows[r];
+      this.zeile++;
+      if (!this.kopf) {
+        this.kopf = rec.map(function (x) { return String(x).trim(); });
+        this.sp = ordneSpalten(this.kopf, this.cfg);
+        this.info.unbekannteSpalten = this.sp.unbekannt;
+        this.info.produktIdVorhanden = this.sp.map.produktId !== undefined;
+        if (this.sp.fehlt.length) {
+          throw new Error('Pflichtspalten nicht gefunden: ' + this.sp.fehlt.map(function (f) { return SPALTEN_NAMEN[f]; }).join(', ') +
+            '. Gefundene Spalten: ' + this.kopf.filter(Boolean).join(', ') + '. (Zuordnung der Spaltennamen: Einstellungen.)');
+        }
+        continue;
+      }
+      this.datensatz(rec);
+    }
+  };
+  Einleser.prototype.fehler = function (grund) {
+    this.info.fehlerAnzahl++;
+    if (this.info.fehler.length < this.maxF) this.info.fehler.push({ zeile: this.zeile, grund: grund });
+  };
+  Einleser.prototype.datensatz = function (rec) {
+    var m = this.sp.map, B = this.B, C = B.cols, i = this.info;
+    function f(k) { var ix = m[k]; return ix === undefined || ix >= rec.length ? '' : rec[ix]; }
+    var standort = f('standort').trim(), datum = f('datum').trim(), produkt = f('produkt').trim();
+    var anzahlS = f('anzahl'), betragS = f('betrag');
+    if (standort === '' && datum === '' && produkt === '') {
+      // Summenzeile am Ende der Auswertung: nur Anzahl und Betrag gefüllt
+      if (anzahlS.trim() !== '' && betragS.trim() !== '') {
+        var sa = ganzzahl(anzahlS), sb = cents(betragS);
+        if (!isNaN(sa) && !isNaN(sb)) { i.summe = { qty: sa, cent: sb }; return; }
+      }
+      i.ignoriert++; return;
+    }
+    var tag = tagVon(datum); if (isNaN(tag)) { this.fehler('Datum nicht lesbar: "' + datum + '"'); return; }
+    var qty = ganzzahl(anzahlS); if (isNaN(qty)) { this.fehler('Anzahl nicht lesbar: "' + anzahlS + '"'); return; }
+    var cent = cents(betragS); if (isNaN(cent)) { this.fehler('Betrag nicht lesbar: "' + betragS + '"'); return; }
+    var buchS = f('buchung').trim(), buch = buchS === '' ? tag : tagVon(buchS); if (isNaN(buch)) buch = tag;
+    var ez = f('einzelpreis').trim(), einz = ez === '' ? NaN : cents(ez);
+    var pid = f('produktId').trim() || f('preisIdent').trim();
+    var pi = B.prodD.id(produkt), vk = pi + '\u0001' + pid, vi = B.varD.map.get(vk);
+    if (vi === undefined) { vi = B.varD.id(vk); B.varProd[vi] = pi; B.varId[vi] = pid; }
+    C.day.push(tag); C.buch.push(buch); C.cent.push(cent); C.einz.push(isNaN(einz) ? -2147483648 : einz); C.qty.push(qty);
+    C.file.push(this.fileIdx); C.rSt.push(B.stD.id(standort)); C.rVar.push(vi);
+    C.rStufe.push(B.stufeD.id(f('preisstufe').trim())); C.rZahl.push(B.zahlD.id(f('zahlungsart').trim()));
+    C.rKarte.push(B.karteD.id(f('kartentyp').trim())); C.rGer.push(B.gerD.id(f('geraet').trim()));
+    B.n++; i.zeilen++; i.summeIst.qty += qty; i.summeIst.cent += cent;
+    if (tag < this.vonTag) this.vonTag = tag; if (tag > this.bisTag) this.bisTag = tag;
+  };
+
+  // Datei wieder entfernen: Zeilen dieser Datei fallen heraus, spätere Dateien rücken nach.
+  function dateiEntfernen(B, fileIdx) {
+    var keep = [], cols = B.cols, file = cols.file.view();
+    for (var i = 0; i < B.n; i++) if (file[i] !== fileIdx) keep.push(i);
+    var neu = {};
+    Object.keys(cols).forEach(function (k) {
+      var g = new Grow(cols[k].T), src = cols[k].view();
+      for (var j = 0; j < keep.length; j++) g.push(src[keep[j]]);
+      neu[k] = g;
+    });
+    var nf = neu.file.view();
+    for (var j = 0; j < nf.length; j++) if (nf[j] > fileIdx) nf[j]--;
+    B.cols = neu; B.n = keep.length; B.dateien.splice(fileIdx, 1);
+  }
+
+  /* ======================= Zuordnung (Einstellungen anwenden) ======================= */
+  function schoen(raw, cfg) {
+    var gross = (cfg.grossbuchstaben || []).map(function (x) { return x.toUpperCase(); }), ers = cfg.ersetzungen || {};
+    var s = raw.replace(/_/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    s = s.replace(/(^|[ .\-\/])([a-zäöüß])/g, function (m, a, b) { return a + b.toUpperCase(); });
+    return s.split(' ').map(function (w) {
+      var u = w.replace(/[^A-Za-zÄÖÜäöüß]/g, '').toUpperCase();
+      if (ers[u]) return ers[u];
+      if (gross.indexOf(u) >= 0) return w.toUpperCase();
+      return w;
+    }).join(' ');
+  }
+  function standortAutoArt(key) { return /^KDZ\b/.test(key) ? 'Kundenzentrum' : 'Verkaufsstelle'; }
+
+  // Leitet aus Rohdaten + Einstellungen alle Auswertungsspalten ab (schnell, ohne neu einzulesen).
+  function anwenden(B, cfg) {
+    var ds = { B: B, n: B.n, warnungen: [] }, C = B.cols;
+    ds.day = C.day.view(); ds.buch = C.buch.view(); ds.cent = C.cent.view(); ds.einz = C.einz.view(); ds.qty = C.qty.view(); ds.file = C.file.view();
+    ds.rSt = C.rSt.view(); ds.rVar = C.rVar.view(); ds.rStufe = C.rStufe.view(); ds.rZahl = C.rZahl.view(); ds.rKarte = C.rKarte.view(); ds.rGer = C.rGer.view();
+
+    // Standorte (gleicher Anzeigename = zusammengeführt)
+    var sMap = cfg.standorte || {}, stNames = [], stArts = [], stRawKeys = [], byName = {}, rawToSt = new Uint16Array(B.stD.list.length || 1);
+    B.stD.list.forEach(function (raw, i) {
+      var key = norm(raw), c = sMap[key];
+      var name = c && c.name ? c.name : schoen(raw, cfg), art = c && c.art ? c.art : standortAutoArt(key), lk = name.toLowerCase();
+      if (byName[lk] === undefined) { byName[lk] = stNames.length; stNames.push(name); stArts.push(art); stRawKeys.push([]); }
+      rawToSt[i] = byName[lk]; stRawKeys[byName[lk]].push(raw);
+    });
+    ds.stNames = stNames; ds.stArts = stArts; ds.stRaw = stRawKeys;
+    var artList = (cfg.standortArten || []).slice();
+    stArts.forEach(function (a) { if (artList.indexOf(a) < 0) artList.push(a); });
+    ds.sartNames = artList; ds.stSart = stArts.map(function (a) { return artList.indexOf(a); });
+
+    // Produktgruppen
+    var regeln = [];
+    (cfg.produktgruppen || []).forEach(function (r) {
+      try { regeln.push({ re: new RegExp(r.muster, 'i'), gruppe: r.gruppe, art: r.art }); } catch (e) { ds.warnungen.push('Ungültiges Muster in den Produktgruppen: ' + r.muster); }
+    });
+    var artNames = (cfg.arten || []).map(function (a) { return a.id; }), artColors = (cfg.arten || []).map(function (a) { return a.farbe; });
+    var rest = cfg.restart || 'Souvenirs & Sonstiges';
+    if (artNames.indexOf(rest) < 0) { artNames.push(rest); artColors.push('#7A8A84'); }
+    var grpNames = [], grpArt = [], grpIdx = {}, prodGrp = [], prodUnbekannt = [];
+    B.prodD.list.forEach(function (p, i) {
+      var g = null;
+      for (var r = 0; r < regeln.length; r++) if (regeln[r].re.test(p)) { g = regeln[r]; break; }
+      var gn = g ? g.gruppe : 'Sonstige', ga = g ? g.art : rest;
+      if (!g) prodUnbekannt.push(p);
+      if (ga && artNames.indexOf(ga) < 0) { artNames.push(ga); artColors.push('#7A8A84'); }
+      if (grpIdx[gn] === undefined) { grpIdx[gn] = grpNames.length; grpNames.push(gn); grpArt.push(artNames.indexOf(ga)); }
+      prodGrp[i] = grpIdx[gn];
+    });
+    ds.grpNames = grpNames; ds.grpArt = grpArt; ds.artNames = artNames; ds.artColors = artColors; ds.prodUnbekannt = prodUnbekannt;
+    ds.prodNames = B.prodD.list.slice();
+    ds.varProd = B.varProd; ds.varLabel = B.varD.list.map(function (k, i) {
+      var id = B.varId[i], p = B.prodD.list[B.varProd[i]]; return id ? p + ' · ' + id : p;
+    });
+    ds.varId = B.varId;
+
+    // Zahlungsart und Kartentypen
+    var zk = B.zahlD.list.map(function (z) { var s = z.toLowerCase(); return /bar/.test(s) ? 0 : /karte|card|ec|giro|visa|master|maestro/.test(s) ? 1 : 2; });
+    ds.zahlNames = B.zahlD.list.map(function (z) { return z === '' ? 'ohne Angabe' : z; });
+    ds.zkOfRaw = zk; ds.zkNames = ['Bar', 'Karte', 'Sonstige'];
+    var kgMap = cfg.kartengruppen || {}, kgNames = [], kgIdx = {}, kRawToKg = [];
+    B.karteD.list.forEach(function (k, i) {
+      var g = k === '' ? 'ohne Karte' : (kgMap[k] || kgMap[k.toLowerCase()] || kgMap[norm(k)] || k);
+      if (kgIdx[g] === undefined) { kgIdx[g] = kgNames.length; kgNames.push(g); }
+      kRawToKg[i] = kgIdx[g];
+    });
+    ds.kartenNames = B.karteD.list.map(function (k) { return k === '' ? 'ohne Karte' : k; });
+    ds.kgNames = kgNames;
+    ds.stufeNames = B.stufeD.list.map(function (s) { return s === '' ? 'ohne Angabe' : s; });
+    ds.gerNames = B.gerD.list;
+
+    // Zeilenweise ableiten
+    var n = B.n, st = new Uint16Array(n), grp = new Uint16Array(n), art = new Uint8Array(n), zkRow = new Uint8Array(n), kg = new Uint8Array(n), prod = new Uint16Array(n);
+    var vp = B.varProd, pa = prodGrp.map(function (g) { return grpArt[g]; });
+    for (var i = 0; i < n; i++) {
+      st[i] = rawToSt[ds.rSt[i]];
+      var p = vp[ds.rVar[i]]; prod[i] = p; grp[i] = prodGrp[p]; art[i] = pa[p];
+      zkRow[i] = zk[ds.rZahl[i]]; kg[i] = kRawToKg[ds.rKarte[i]];
+    }
+    ds.st = st; ds.grp = grp; ds.art = art; ds.zk = zkRow; ds.kg = kg; ds.prod = prod;
+    var mn = Infinity, mx = -Infinity;
+    for (var j = 0; j < n; j++) { if (ds.day[j] < mn) mn = ds.day[j]; if (ds.day[j] > mx) mx = ds.day[j]; }
+    ds.dayMin = n ? mn : 0; ds.dayMax = n ? mx : 0;
+    var bm = -Infinity; for (var j2 = 0; j2 < n; j2++) if (ds.buch[j2] > bm) bm = ds.buch[j2];
+    ds.buchMax = n ? bm : 0;
+    ds.cfg = cfg;
+    return ds;
+  }
+
+  /* ======================= Filter und Summen ======================= */
+  // f: { von, bis, basis: 'verkauf'|'buchung', m: { st, sart, art, grp, var, zk, kg, file } }  (m.* = Uint8Array-Masken)
+  function filter(ds, f) {
+    var basis = f.basis === 'buchung' ? ds.buch : ds.day, m = f.m || {}, n = ds.n, out = new Int32Array(n), c = 0;
+    var von = f.von == null ? -Infinity : f.von, bis = f.bis == null ? Infinity : f.bis;
+    var mst = m.st, msa = m.sart, mart = m.art, mgrp = m.grp, mvar = m.var, mzk = m.zk, mkg = m.kg, mfile = m.file, stSart = ds.stSart;
+    for (var i = 0; i < n; i++) {
+      var d = basis[i];
+      if (d < von || d > bis) continue;
+      if (mst && !mst[ds.st[i]]) continue;
+      if (msa && !msa[stSart[ds.st[i]]]) continue;
+      if (mart && !mart[ds.art[i]]) continue;
+      if (mgrp && !mgrp[ds.grp[i]]) continue;
+      if (mvar && !mvar[ds.rVar[i]]) continue;
+      if (mzk && !mzk[ds.zk[i]]) continue;
+      if (mkg && !mkg[ds.kg[i]]) continue;
+      if (mfile && !mfile[ds.file[i]]) continue;
+      out[c++] = i;
+    }
+    return out.subarray(0, c);
+  }
+
+  // Kennzahlen über eine Zeilenauswahl. "Storno" = negative Anzahl bei Produktart "Fahrausweise" (Regel in cfg.storno).
+  function kennzahlen(ds, idx, basisTage) {
+    var cent = 0, qty = 0, karte = 0, sPos = 0, sNeg = 0, sNegQty = 0, sNegRows = 0, tage = {}, nT = 0;
+    var stArt = (ds.cfg.storno && ds.cfg.storno.art) || 'Fahrausweise', stAi = ds.artNames.indexOf(stArt);
+    var basis = basisTage || ds.day;
+    for (var k = 0; k < idx.length; k++) {
+      var i = idx[k], c = ds.cent[i], q = ds.qty[i];
+      cent += c; qty += q;
+      if (ds.zk[i] === 1) karte += c;
+      var d = basis[i]; if (!tage[d]) { tage[d] = 1; nT++; }
+      if (ds.art[i] === stAi) { if (q < 0) { sNeg += c; sNegQty += q; sNegRows++; } else sPos += c; }
+    }
+    return { cent: cent, qty: qty, positionen: idx.length, karteCent: karte, stornoCent: sNeg, stornoQty: sNegQty, stornoPositionen: sNegRows,
+      stornoQuote: sPos > 0 ? -sNeg / sPos : 0, kartenAnteil: cent !== 0 ? karte / cent : 0, verkaufstage: nT };
+  }
+
+  /* ======================= Dimensionen und Pivot ======================= */
+  // Jede Dimension liefert je Zeile einen dichten Index 0..size-1 und Beschriftungen.
+  function dimensionen(ds, basisTage) {
+    var y0 = datumVon(ds.dayMin).y, y1 = datumVon(Math.max(ds.dayMax, ds.buchMax || ds.dayMax)).y, ny = Math.max(1, y1 - y0 + 1);
+    var day = basisTage || ds.day, jahr = function (i) { return datumVon(day[i]).y - y0; };
+    var dtab = {};
+    function memo(i) { var d = day[i], o = dtab[d]; if (!o) { var t = datumVon(d); o = dtab[d] = { y: t.y - y0, m: t.m }; } return o; }
+    var dims = [
+      { id: 'jahr', label: 'Jahr', zeit: true, size: ny, key: function (i) { return memo(i).y; }, name: function (k) { return String(y0 + k); } },
+      { id: 'quartal', label: 'Quartal', zeit: true, size: ny * 4, key: function (i) { var o = memo(i); return o.y * 4 + Math.floor(o.m / 3); }, name: function (k) { return 'Q' + (k % 4 + 1) + ' ' + (y0 + Math.floor(k / 4)); } },
+      { id: 'monat', label: 'Monat (mit Jahr)', zeit: true, size: ny * 12, key: function (i) { var o = memo(i); return o.y * 12 + o.m; }, name: function (k) { return MO_KURZ[k % 12] + ' ' + (y0 + Math.floor(k / 12)); } },
+      { id: 'monatnr', label: 'Monat (Jan–Dez)', zeit: true, size: 12, key: function (i) { return memo(i).m; }, name: function (k) { return MONATE[k]; } },
+      { id: 'wochentag', label: 'Wochentag', zeit: true, size: 7, key: function (i) { return wochentag(day[i]); }, name: function (k) { return WOCHENTAGE[k]; } },
+      { id: 'tag', label: 'Tag', zeit: true, size: ds.dayMax - ds.dayMin + 1, key: function (i) { return day[i] - ds.dayMin; }, name: function (k) { return fmtDatum(ds.dayMin + k); } },
+      { id: 'standort', label: 'Standort', size: ds.stNames.length, key: function (i) { return ds.st[i]; }, name: function (k) { return ds.stNames[k]; } },
+      { id: 'standortart', label: 'Standortart', size: ds.sartNames.length, key: function (i) { return ds.stSart[ds.st[i]]; }, name: function (k) { return ds.sartNames[k]; } },
+      { id: 'produktart', label: 'Produktart', size: ds.artNames.length, key: function (i) { return ds.art[i]; }, name: function (k) { return ds.artNames[k]; } },
+      { id: 'produktgruppe', label: 'Produktgruppe', size: ds.grpNames.length, key: function (i) { return ds.grp[i]; }, name: function (k) { return ds.grpNames[k]; } },
+      { id: 'produkt', label: 'Produktbezeichnung', size: ds.prodNames.length, key: function (i) { return ds.prod[i]; }, name: function (k) { return ds.prodNames[k]; } },
+      { id: 'variante', label: ds.B.dateien.some(function (d) { return d.produktIdVorhanden; }) ? 'Produkt-ID (Variante)' : 'Preis-Ident (Variante)', size: ds.varLabel.length, key: function (i) { return ds.rVar[i]; }, name: function (k) { return ds.varLabel[k]; } },
+      { id: 'preisstufe', label: 'Preisstufe / Tarifbereich', size: ds.stufeNames.length, key: function (i) { return ds.rStufe[i]; }, name: function (k) { return ds.stufeNames[k]; } },
+      { id: 'zahlungsart', label: 'Zahlungsart', size: 3, key: function (i) { return ds.zk[i]; }, name: function (k) { return ds.zkNames[k]; } },
+      { id: 'kartentyp', label: 'Zahlkartentyp', size: ds.kartenNames.length, key: function (i) { return ds.rKarte[i]; }, name: function (k) { return ds.kartenNames[k]; } },
+      { id: 'kartengruppe', label: 'Kartengruppe', size: ds.kgNames.length, key: function (i) { return ds.kg[i]; }, name: function (k) { return ds.kgNames[k]; } },
+      { id: 'geraet', label: 'Gerät', size: ds.gerNames.length, key: function (i) { return ds.rGer[i]; }, name: function (k) { return ds.gerNames[k]; } },
+      { id: 'datei', label: 'Quelldatei', size: ds.B.dateien.length, key: function (i) { return ds.file[i]; }, name: function (k) { return ds.B.dateien[k] ? ds.B.dateien[k].name : '?'; } }
+    ];
+    var map = {}; dims.forEach(function (d) { map[d.id] = d; });
+    dims.byId = map;
+    return dims;
+  }
+  var MASSE = {
+    umsatz: { label: 'Umsatz (€)', einheit: 'eur' },
+    stueck: { label: 'Stück', einheit: 'zahl' },
+    positionen: { label: 'Positionen (Buchungszeilen)', einheit: 'zahl' },
+    schnitt: { label: 'Ø Preis je Stück (€)', einheit: 'eur' },
+    storno: { label: 'Storno-Umsatz (€)', einheit: 'eur' }
+  };
+  // Pivot: Zeilen-Dimension, optionale Spalten-Dimension, Kennzahl. Ergebnis: Matrix + Summen.
+  function pivot(ds, idx, zeilenDim, spaltenDim, mass) {
+    var nr = zeilenDim.size, nc = spaltenDim ? spaltenDim.size : 1;
+    if (nr * nc > 3000000) throw new Error('Zu viele Kombinationen (' + nr + ' × ' + nc + '). Bitte gröbere Gliederung wählen.');
+    var A = new Float64Array(nr * nc * 4); // Umsatz, Stück, Positionen, Storno-Umsatz
+    var kz = zeilenDim.key, ks = spaltenDim ? spaltenDim.key : null, stAi = ds.artNames.indexOf((ds.cfg.storno && ds.cfg.storno.art) || 'Fahrausweise');
+    for (var k = 0; k < idx.length; k++) {
+      var i = idx[k], o = (kz(i) * nc + (ks ? ks(i) : 0)) * 4, q = ds.qty[i];
+      A[o] += ds.cent[i]; A[o + 1] += q; A[o + 2] += 1; if (q < 0 && ds.art[i] === stAi) A[o + 3] += ds.cent[i];
+    }
+    function wert(o) {
+      return mass === 'umsatz' ? A[o] : mass === 'stueck' ? A[o + 1] : mass === 'positionen' ? A[o + 2] : mass === 'storno' ? A[o + 3] : (A[o + 1] ? A[o] / A[o + 1] : 0);
+    }
+    var rows = [], cols = [], rowSum = [], colSum = new Array(nc).fill(0), roh = [];
+    var rsum = new Float64Array(nr * 4), csum = new Float64Array(nc * 4), tot = new Float64Array(4);
+    for (var r = 0; r < nr; r++) for (var c = 0; c < nc; c++) {
+      var oo = (r * nc + c) * 4;
+      for (var t = 0; t < 4; t++) { rsum[r * 4 + t] += A[oo + t]; csum[c * 4 + t] += A[oo + t]; tot[t] += A[oo + t]; }
+    }
+    function w2(S, o) { return mass === 'umsatz' ? S[o] : mass === 'stueck' ? S[o + 1] : mass === 'positionen' ? S[o + 2] : mass === 'storno' ? S[o + 3] : (S[o + 1] ? S[o] / S[o + 1] : 0); }
+    for (var r2 = 0; r2 < nr; r2++) {
+      if (rsum[r2 * 4 + 2] === 0) continue; // Zeilen ohne Daten weglassen
+      var vals = [];
+      for (var c2 = 0; c2 < nc; c2++) vals.push(wert((r2 * nc + c2) * 4));
+      rows.push({ key: r2, label: zeilenDim.name(r2), werte: vals, summe: w2(rsum, r2 * 4), umsatz: rsum[r2 * 4], stueck: rsum[r2 * 4 + 1] });
+    }
+    for (var c3 = 0; c3 < nc; c3++) if (csum[c3 * 4 + 2] > 0) cols.push({ key: c3, label: spaltenDim ? spaltenDim.name(c3) : '' });
+    return { zeilen: rows, spalten: spaltenDim ? cols : null, gesamt: w2(tot, 0), spaltenSummen: spaltenDim ? cols.map(function (cc) { return w2(csum, cc.key * 4); }) : null, mass: mass };
+  }
+
+  /* ======================= Prüfungen ======================= */
+  function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+  function pruefen(ds) {
+    var cfg = ds.cfg, th = cfg.schwellen || {}, F = [], B = ds.B, n = ds.n;
+    function add(stufe, titel, text, details) { F.push({ stufe: stufe, titel: titel, text: text, details: details || [] }); }
+
+    // 1) Summenzeilen der Dateien
+    B.dateien.forEach(function (d) {
+      if (d.summe) {
+        var dq = d.summeIst.qty - d.summe.qty, dc = d.summeIst.cent - d.summe.cent;
+        if (dq === 0 && dc === 0) add('ok', 'Summenzeile stimmt: ' + d.name, 'Anzahl und Betrag aller eingelesenen Zeilen entsprechen der Summenzeile der Datei (' + d.summe.qty + ' Stück, ' + (d.summe.cent / 100).toFixed(2) + ' €).');
+        else add('warn', 'Summenzeile weicht ab: ' + d.name, 'Eingelesen: ' + d.summeIst.qty + ' Stück / ' + (d.summeIst.cent / 100).toFixed(2) + ' €, laut Datei: ' + d.summe.qty + ' / ' + (d.summe.cent / 100).toFixed(2) + ' €. Differenz: ' + dq + ' Stück / ' + (dc / 100).toFixed(2) + ' €. Möglicherweise wurden Zeilen übersprungen oder die Datei ist unvollständig.');
+      } else add('info', 'Keine Summenzeile: ' + d.name, 'Die Datei enthält keine Summenzeile, ein Abgleich ist nicht möglich.');
+      if (d.fehlerAnzahl) add('warn', d.fehlerAnzahl + ' Zeilen nicht lesbar: ' + d.name, 'Diese Zeilen fehlen in der Auswertung.', d.fehler.map(function (e) { return 'Zeile ' + e.zeile + ': ' + e.grund; }));
+    });
+
+    // 2) Zeiträume mehrfach abgedeckt?
+    var dd = B.dateien.filter(function (d) { return d.von != null; });
+    for (var a = 0; a < dd.length; a++) for (var b = a + 1; b < dd.length; b++) {
+      var lo = Math.max(dd[a].von, dd[b].von), hi = Math.min(dd[a].bis, dd[b].bis);
+      if (lo <= hi) add('warn', 'Zeiträume überschneiden sich', '„' + dd[a].name + '“ und „' + dd[b].name + '“ enthalten beide Daten vom ' + fmtDatum(lo) + ' bis ' + fmtDatum(hi) + '. Dadurch können Umsätze doppelt gezählt werden. Eine der Dateien entfernen oder die Auswertung auf eine Datei beschränken (Filter „Quelldatei“ im Tab „Freie Auswertung“).');
+    }
+
+    // 3) Standort-Namensvarianten
+    var keys = ds.stNames.map(function (nm, i) { return { i: i, k: nm.toLowerCase().replace(/[^a-z0-9äöüß]/g, ''), raw: ds.stRaw[i].join(' / ') }; }), vs = [];
+    for (var x = 0; x < keys.length; x++) for (var y = x + 1; y < keys.length; y++) {
+      var p = keys[x].k, q = keys[y].k, mn = Math.min(p.length, q.length);
+      if (mn >= 10 && (p.indexOf(q) === 0 || q.indexOf(p) === 0)) vs.push(ds.stNames[x] + '  ↔  ' + ds.stNames[y]);
+    }
+    if (vs.length) add('info', 'Mögliche Namensvarianten bei Standorten', 'Diese Namen sehen nach demselben Standort aus (abgeschnittene oder anders geschriebene Namen). Wenn es derselbe Standort ist: in den Einstellungen denselben Anzeigenamen vergeben, dann werden sie zusammengefasst.', vs);
+
+    // 4) Platzhalter und leere Preisstufen
+    var platz = {}, leer = 0, einzMis = 0, mis = {}, verz = 0, verzMax = 0, thV = th.buchungsverzugTage || 5, mc = 0;
+    for (var i = 0; i < n; i++) {
+      var s = B.stufeD.list[ds.rStufe[i]];
+      if (s === '') leer++; else if (/^\[.*\]$/.test(s)) platz[s] = (platz[s] || 0) + 1;
+      var e = ds.einz[i];
+      if (e !== -2147483648 && e * ds.qty[i] !== ds.cent[i]) { einzMis++; var pn = ds.prodNames[ds.prod[i]]; mis[pn] = (mis[pn] || 0) + 1; }
+      var dv = ds.buch[i] - ds.day[i];
+      if (dv > thV || dv < 0) { verz++; if (dv > verzMax) verzMax = dv; }
+    }
+    Object.keys(platz).forEach(function (k) { add('warn', 'Platzhalter statt Preisstufe: ' + k, platz[k] + ' Zeilen haben im Export keinen echten Wert („' + k + '“). Das deutet auf einen Fehler in der Abfrage hin; diese Zeilen erscheinen in „Tarifbereich“ unter diesem Namen.'); });
+    if (leer) add('info', 'Preisstufe ohne Angabe', leer + ' Zeilen haben keine Preisstufe (z. B. Einzahlungen, Souvenirs).');
+    if (einzMis) add('warn', 'Betrag ≠ Einzelpreis × Anzahl', einzMis + ' Zeilen weichen ab (z. B. Rabatte, Preisänderungen oder Rundungen).', Object.keys(mis).sort(function (a, b) { return mis[b] - mis[a]; }).slice(0, 8).map(function (k) { return k + ': ' + mis[k] + ' Zeilen'; }));
+    else if (n) add('ok', 'Beträge passen', 'Betrag = Einzelpreis × Anzahl in allen Zeilen mit Einzelpreis.');
+    if (verz) add('info', 'Buchung weicht stark vom Verkaufstag ab', verz + ' Zeilen wurden mehr als ' + thV + ' Tage nach dem Verkauf oder davor gebucht (max. ' + verzMax + ' Tage).');
+
+    // 5) Nicht zugeordnete Produkte
+    if (ds.prodUnbekannt.length) add('info', ds.prodUnbekannt.length + ' Produkte ohne Produktgruppe', 'Sie stehen unter „Sonstige“. Zuordnung in den Einstellungen (Produktgruppen) ergänzen.', ds.prodUnbekannt.slice(0, 25));
+
+    // 6) Tage ohne Verkauf im Zeitraum
+    if (n) {
+      var has = {}; for (var j = 0; j < n; j++) has[ds.day[j]] = 1;
+      var miss = []; for (var d0 = ds.dayMin; d0 <= ds.dayMax; d0++) if (!has[d0]) miss.push(d0);
+      if (miss.length) add('info', miss.length + ' Tage ohne jeden Verkauf', 'Im Zeitraum ' + fmtDatum(ds.dayMin) + ' – ' + fmtDatum(ds.dayMax) + ' gibt es Tage ganz ohne Daten (bei vollständigen Daten wäre das ungewöhnlich).', miss.slice(0, 20).map(fmtDatum));
+    }
+
+    // 7) Tagesumsatz-Ausreißer (je Wochentag, robust)
+    if (n) {
+      var tagSum = {}; for (var k = 0; k < n; k++) tagSum[ds.day[k]] = (tagSum[ds.day[k]] || 0) + ds.cent[k];
+      var perWt = [[], [], [], [], [], [], []];
+      Object.keys(tagSum).forEach(function (d) { perWt[wochentag(+d)].push(tagSum[d]); });
+      var stat = perWt.map(function (arr) { var m = median(arr), mad = median(arr.map(function (v) { return Math.abs(v - m); })); return { m: m, mad: mad }; });
+      var fak = th.ausreisserFaktor || 5, aus = [];
+      Object.keys(tagSum).forEach(function (d) {
+        var s = stat[wochentag(+d)], v = tagSum[d];
+        if (s.mad > 0 && Math.abs(v - s.m) > fak * 1.4826 * s.mad) aus.push({ d: +d, v: v, m: s.m });
+      });
+      aus.sort(function (a, b) { return Math.abs(b.v - b.m) - Math.abs(a.v - a.m); });
+      if (aus.length) add('info', aus.length + ' auffällige Tagesumsätze', 'Der Gesamtumsatz weicht an diesen Tagen stark vom üblichen Wert des gleichen Wochentags ab (z. B. Feiertage, Ausfall einer Abfrage, Sonderaktionen).', aus.slice(0, 10).map(function (o) { return fmtDatum(o.d) + ' (' + WT_KURZ[wochentag(o.d)] + '): ' + (o.v / 100).toFixed(2) + ' € statt üblich ca. ' + (o.m / 100).toFixed(2) + ' €'; }));
+    }
+
+    // 8) Storno-Ausreißer je Standort
+    if (n) {
+      var stArt = (cfg.storno && cfg.storno.art) || 'Fahrausweise', ai = ds.artNames.indexOf(stArt), pos = new Float64Array(ds.stNames.length), neg = new Float64Array(ds.stNames.length), cnt = new Int32Array(ds.stNames.length);
+      for (var r = 0; r < n; r++) if (ds.art[r] === ai) { if (ds.qty[r] < 0) neg[ds.st[r]] += ds.cent[r]; else { pos[ds.st[r]] += ds.cent[r]; cnt[ds.st[r]]++; } }
+      var quoten = [], list = [];
+      for (var s2 = 0; s2 < pos.length; s2++) if (cnt[s2] >= 50 && pos[s2] > 0) { var qu = -neg[s2] / pos[s2]; quoten.push(qu); list.push({ s: s2, q: qu }); }
+      var med = median(quoten), schw = Math.max(th.stornoMinQuote || 0.02, 3 * med);
+      var hoch = list.filter(function (o) { return o.q > schw; }).sort(function (a, b) { return b.q - a.q; });
+      if (hoch.length) add('info', 'Hohe Stornoquote bei ' + hoch.length + ' Standort(en)', 'Mehr als das Dreifache des Mittelwerts aller Standorte (Median ' + (med * 100).toFixed(1).replace('.', ',') + ' %).', hoch.slice(0, 8).map(function (o) { return ds.stNames[o.s] + ': ' + (o.q * 100).toFixed(1).replace('.', ',') + ' %'; }));
+    }
+    var order = { warn: 0, info: 1, ok: 2 };
+    F.sort(function (a, b) { return order[a.stufe] - order[b.stufe]; });
+    return F;
+  }
+
+  /* ======================= Beispieldaten (erfunden) ======================= */
+  function zufall(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function eur2(c) {
+    var neg = c < 0, a = Math.abs(c), i = Math.floor(a / 100), f = a % 100;
+    return (neg ? '-' : '') + String(i).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + p2(f) + ' €';
+  }
+  // Erzeugt eine CSV im Format der Fahrscheinverkauf-Abrechnung (Windows-Stil, Semikolon, Summenzeile).
+  function beispielCSV(opt) {
+    opt = opt || {};
+    var rnd = zufall(opt.seed || 7), von = tagVon(opt.von || '01.01.2026'), tage = opt.tage || 90, mitId = !!opt.produktId;
+    var orte = [
+      ['KDZ MUSTERSTADT HBF', 3, 1.0, [9101, 9102, 9103], 0.3], ['KDZ BEISPIELPLATZ', 2, 0.8, [9104], 0.25], ['SERVICE AGENTUR NORD', 1, 0.45, [9105], 0.2],
+      ['KIOSK AM TESTWEG', 1, 0.3, [9106], 0.06], ['PRESSE SUED', 1, 0.25, [9107], 0.05], ['SUPERMARKT OST', 1, 0.2, [9108], 0.04],
+      ['TANKSTELLE WEST', 1, 0.12, [9109], 0.05], ['BAEKEREI MITTE', 1, 0.1, [9110], 0.03]
+    ];
+    var prod = [
+      ['Einzelfahrausweis-Regeltarif', 300, 'B1', 'Potsdam AB', 12], ['Einzelfahrausweis-Regeltarif', 370, 'B3', 'Potsdam ABC', 4], ['Einzelfahrausweis-Ermäßigungstarif', 210, 'B2', 'Potsdam AB', 3],
+      ['4-Fahrten-Karte-Regeltarif', 960, 'A4', 'Potsdam AB', 18], ['4-Fahrten-Karte-Regeltarif', 1200, 'A5', 'Potsdam ABC', 4], ['4-Fahrten-Karte-Regeltarif', 1680, 'A6', 'Berlin ABC', 3],
+      ['24-Stunden-Karte-Regeltarif', 630, 'T1', 'Potsdam AB', 6], ['24-Stunden-Karte-Kleingruppe', 1550, 'T2', 'Potsdam AB', 1], ['Kurzstrecke-Regeltarif', 210, 'K1', 'Potsdam', 2],
+      ['Monatskarte-VBB-Umweltkarte', 5700, 'M1', 'Potsdam AB', 2.5], ['Monatskarte-9-Uhr-Karte', 4800, 'M2', 'Potsdam AB', 1.2], ['Mobilitätsticket-Brandenburg', 2850, 'MB', 'Potsdam AB', 2.4],
+      ['ABO-Einzahlung', 4350, '501001', '', 0.8], ['EBE-Einzahlung Kunde', 700, '501002', '', 0.4], ['DB-Produkte', 3700, 'DB1', '', 0.5], ['Guthabenquittung ViP', -2260, 'GHQ', '', 0.5],
+      ['Fahrradstadtplan', 300, 'SZ1', '', 0.05]
+    ];
+    var wtF = [1.0, 1.0, 1.0, 1.05, 1.15, 0.9, 0.45], zeilen = [], sumQ = 0, sumC = 0, wsum = prod.reduce(function (a, p) { return a + p[4]; }, 0);
+    for (var t = 0; t < tage; t++) {
+      var tag = von + t, wd = wochentag(tag);
+      orte.forEach(function (o) {
+        if (wd === 6 && o[2] < 0.5 && rnd() < 0.7) return;
+        if (wd >= 5 && /^KDZ BEISPIEL/.test(o[0])) return;
+        var cnt = Math.round(70 * o[2] * wtF[wd] * (0.8 + rnd() * 0.4));
+        for (var k = 0; k < cnt; k++) {
+          var r = rnd() * wsum, pi = 0, acc = 0;
+          for (; pi < prod.length; pi++) { acc += prod[pi][4]; if (r < acc) break; }
+          var p = prod[Math.min(pi, prod.length - 1)];
+          var qty = p[1] < 0 ? -1 : (rnd() < 0.03 ? -1 : (rnd() < 0.08 ? 2 : 1));
+          var preis = p[1], card = rnd() < o[4] + (p[1] > 4000 ? 0.25 : 0), isCard = card ? 1 : 0, betrag = preis * qty;
+          var buch = tag + (isCard && rnd() < 0.5 ? 1 : 0), dev = o[3][Math.floor(rnd() * o[3].length)];
+          sumQ += qty; sumC += betrag;
+          var row = [String(dev), o[0], fmtDatum(tag), p[0]];
+          if (mitId) row.push(p[2] + '-' + (/Berlin/.test(p[3]) ? 'BER' : 'POT'));
+          row.push(eur2(preis), p[2], p[3], String(qty), eur2(betrag), isCard ? 'Karte' : 'Bar', isCard ? (rnd() < 0.75 ? 'Girocard' : rnd() < 0.7 ? 'Visacard' : 'Mastercard') : '', fmtDatum(buch), '');
+          zeilen.push(row);
+        }
+      });
+    }
+    var kopf = ['Geräte-ID (int.)', 'Standort', 'Datum', 'Produkt'];
+    if (mitId) kopf.push('Produkt-ID');
+    kopf = kopf.concat(['Einzelpreis', 'Preis Ident', 'Preisstufe - Druck', 'Anzahl', 'Betrag', 'Zahlungsart', 'Zahlkartetyp', 'Buchungsdatum', '']);
+    function q(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
+    var out = [kopf.map(q).join(';')];
+    zeilen.forEach(function (r) { out.push(r.map(q).join(';')); });
+    var sum = kopf.map(function () { return ''; }); sum[kopf.indexOf('Anzahl')] = String(sumQ); sum[kopf.indexOf('Betrag')] = eur2(sumC);
+    out.push(sum.map(q).join(';'));
+    return out.join('\r\n') + '\r\n';
+  }
+
+  return {
+    cents: cents, ganzzahl: ganzzahl, tagVon: tagVon, datumVon: datumVon, fmtDatum: fmtDatum, isoDatum: isoDatum, wochentag: wochentag, isoWoche: isoWoche, norm: norm,
+    waehleCodierung: waehleCodierung, erkenneTrenner: erkenneTrenner, parseCSV: parseCSV, ordneSpalten: ordneSpalten,
+    neuerSammler: neuerSammler, Einleser: Einleser, dateiEntfernen: dateiEntfernen, anwenden: anwenden, schoen: schoen,
+    filter: filter, kennzahlen: kennzahlen, dimensionen: dimensionen, pivot: pivot, MASSE: MASSE, pruefen: pruefen, beispielCSV: beispielCSV,
+    WOCHENTAGE: WOCHENTAGE, WT_KURZ: WT_KURZ, MONATE: MONATE, MO_KURZ: MO_KURZ, SPALTEN_NAMEN: SPALTEN_NAMEN
+  };
+})();
+</script>
+<script id="dash-ui">
+/* ViP Verkaufsdashboard - Oberfläche. Rechenlogik steht in kern.js. */
+(function () {
+  'use strict';
+  var K = DashKern;
+  var DEFAULT_CFG = JSON.parse(document.getElementById('dash-config').textContent);
+  var LS_KEY = 'vip-verkaufsdashboard-einstellungen';
+  var PALETTE = ['#006A4D', '#1467A8', '#F39200', '#C23B3B', '#7A8A84', '#41A62A', '#8E5BA8', '#00A3A3', '#B58900', '#555E7A', '#D96F9C', '#7B5E3B'];
+  var FONT = 'Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif';
+
+  var S = { cfg: null, B: null, ds: null, idx: null, kz: null, kzPrev: null, f: { von: null, bis: null, basis: 'verkauf' }, sel: null, varSet: {},
+    tab: 'uebersicht', dirty: {}, findings: null, demo: false, exp: {}, sort: {}, offen: {},
+    zeit: 'auto', pv: { z: 'standort', s: '', m: 'umsatz', typ: 'balken', top: 20 }, datenQ: '', prodQ: '', set: { tab: 'standorte' } };
+
+  /* ======================= Helfer ======================= */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var nf0 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }), nf1 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), nf2 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function eur(c) { return nf2.format(c / 100) + ' €'; }
+  function zahl(n) { return nf0.format(Math.round(n)); }
+  function pct(x) { return nf1.format(x * 100) + ' %'; }
+  function achse(c) { var e = c / 100, a = Math.abs(e); return a >= 1e6 ? nf1.format(e / 1e6) + ' Mio.' : a >= 1e3 ? nf0.format(Math.round(e / 1e3 * 10) / 10 === Math.round(e / 1e3) ? e / 1e3 : e / 1e3) + ' Tsd.' : nf0.format(e); }
+  function massFmt(m, v) { return (m === 'umsatz' || m === 'storno' || m === 'schnitt') ? eur(v) : zahl(v); }
+  function massAchse(m, v) { return (m === 'umsatz' || m === 'storno' || m === 'schnitt') ? achse(v) : (Math.abs(v) >= 1000 ? nf1.format(v / 1000).replace(',0', '') + ' Tsd.' : nf0.format(v)); }
+  function debounce(fn, ms) { var t; return function () { var a = arguments, th = this; clearTimeout(t); t = setTimeout(function () { fn.apply(th, a); }, ms); }; }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* privat */ } }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* egal */ } }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function lighten(hex, a) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return 'rgb(' + Math.round(r + (255 - r) * a) + ',' + Math.round(g + (255 - g) * a) + ',' + Math.round(b + (255 - b) * a) + ')'; }
+
+  function ladeConfig() {
+    var c = clone(DEFAULT_CFG), l = lsGet(LS_KEY);
+    if (l) { try { var o = JSON.parse(l); if (o && o.version === DEFAULT_CFG.version) { c = o; S.eigeneConfig = true; } else S.configVerworfen = true; } catch (e) { /* defekt */ } }
+    return c;
+  }
+  S.cfg = ladeConfig();
+  function configSichern() { lsSet(LS_KEY, JSON.stringify(S.cfg)); S.eigeneConfig = true; }
+
+  function csvText(kopf, zeilen) {
+    function q(v) { v = v == null ? '' : String(v); return /[;"\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    return '﻿' + [kopf.map(q).join(';')].concat(zeilen.map(function (r) { return r.map(q).join(';'); })).join('\r\n') + '\r\n';
+  }
+  function csvZahl(v, d) { return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ','); }
+  function herunterladen(name, blob) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
+  }
+  function exportRegistrieren(id, name, kopf, zeilen) { S.exp[id] = { name: name, kopf: kopf, zeilen: zeilen }; }
+  function exportCSV(id) {
+    var e = S.exp[id]; if (!e) return;
+    herunterladen(e.name + '.csv', new Blob([csvText(e.kopf, typeof e.zeilen === 'function' ? e.zeilen() : e.zeilen)], { type: 'text/csv;charset=utf-8' }));
+  }
+  function exportPNG(svgId) {
+    var svg = $(svgId); if (!svg) return;
+    var vb = svg.viewBox.baseVal, titel = svg.getAttribute('data-titel') || '', sub = svg.getAttribute('data-sub') || '', sc = 2, kopfH = 46;
+    var xml = new XMLSerializer().serializeToString(svg), img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas'); c.width = vb.width * sc; c.height = (vb.height + kopfH) * sc;
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.scale(sc, sc);
+      g.fillStyle = '#0B1612'; g.font = 'bold 17px ' + FONT; g.fillText(titel, 12, 22);
+      g.fillStyle = '#55665F'; g.font = '12.5px ' + FONT; g.fillText(sub, 12, 40);
+      g.drawImage(img, 0, kopfH, vb.width, vb.height);
+      c.toBlob(function (b) { herunterladen((svg.getAttribute('data-datei') || 'diagramm') + '.png', b); }, 'image/png');
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  }
+  function zeitraumText() { return K.fmtDatum(S.f.von) + ' – ' + K.fmtDatum(S.f.bis) + (S.f.basis === 'buchung' ? ' (nach Buchungsdatum)' : '') + ' · ' + zahl(S.idx.length) + ' Positionen'; }
+
+  /* ======================= Diagramme (SVG) ======================= */
+  function niceScale(min, max, ticks) {
+    if (max === min) { max = min + 1; }
+    var span = max - min, raw = span / (ticks || 5), mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+    return { min: Math.floor(min / step) * step, max: Math.ceil(max / step) * step, step: step };
+  }
+  function svgKopf(id, w, h, o) {
+    return '<svg class="chart" id="' + id + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" font-family="' + FONT + '" data-titel="' + esc(o.titel || '') + '" data-sub="' + esc(o.sub || '') + '" data-datei="' + esc(o.datei || 'diagramm') + '" role="img" aria-label="' + esc(o.titel || 'Diagramm') + '"><rect width="' + w + '" height="' + h + '" fill="#fff"/>';
+  }
+  function legendeSVG(serien, w, y) {
+    var x = 12, out = '';
+    serien.forEach(function (s) {
+      var tw = Math.min(150, 14 + s.name.length * 6.6);
+      if (x + tw > w - 8) { x = 12; y += 18; }
+      out += '<rect x="' + x + '" y="' + (y - 9) + '" width="10" height="10" fill="' + s.farbe + '"/><text x="' + (x + 14) + '" y="' + y + '" font-size="11.5" fill="#16241F">' + esc(s.name.length > 22 ? s.name.slice(0, 21) + '…' : s.name) + '</text>';
+      x += tw + 12;
+    });
+    return { svg: out, y: y };
+  }
+  // Säulen (gestapelt oder gruppiert). o: {id, labels, serien:[{name,farbe,werte}], stapel, fmt, tipFmt, h, titel, sub, datei, achseFmt}
+  function svgSaeulen(o) {
+    var W = 980, n = o.labels.length, serien = o.serien, ns = serien.length, L = 64, R = 12, T = 12;
+    var rot = n > 14 || o.labels.some(function (l) { return l.length > 8; });
+    var maxLab = rot ? o.labels.reduce(function (m, l) { return Math.max(m, l.length); }, 0) : 0, Bm = rot ? Math.min(90, 14 + maxLab * 5.2) : 26;
+    var leg = serien.length > 1 || o.zeigeLegende ? Math.ceil(serien.length / 7) * 18 + 6 : 0, H = (o.h || 300) + leg, ph = (o.h || 300) - T - Bm - 0, pw = W - L - R;
+    var pos = [], neg = [], i, j, mx = 0, mn = 0;
+    for (i = 0; i < n; i++) {
+      var p = 0, q = 0, mp = 0, mq = 0;
+      for (j = 0; j < ns; j++) { var v = serien[j].werte[i] || 0; if (v >= 0) { p += v; if (v > mp) mp = v; } else { q += v; if (v < mq) mq = v; } }
+      pos.push(o.stapel ? p : mp); neg.push(o.stapel ? q : mq); if (pos[i] > mx) mx = pos[i]; if (neg[i] < mn) mn = neg[i];
+    }
+    var sc = niceScale(mn, mx || 1, 5), y0 = T, yS = function (v) { return y0 + ph - (v - sc.min) / (sc.max - sc.min) * ph; };
+    var out = svgKopf(o.id, W, H, o), v2;
+    for (v2 = sc.min; v2 <= sc.max + sc.step / 2; v2 += sc.step) {
+      out += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yS(v2) + '" y2="' + yS(v2) + '" stroke="#E1E9E5"/><text x="' + (L - 6) + '" y="' + (yS(v2) + 4) + '" font-size="11" text-anchor="end" fill="#55665F">' + esc((o.achseFmt || achse)(v2)) + '</text>';
+    }
+    var slot = pw / Math.max(n, 1), bw = Math.max(1, slot * 0.78), gw = o.stapel ? bw : bw / ns;
+    for (i = 0; i < n; i++) {
+      var x = L + slot * i + (slot - bw) / 2, up = 0, dn = 0, tip = [];
+      for (j = 0; j < ns; j++) {
+        var v = serien[j].werte[i] || 0; if (!v) continue;
+        var rx, ry, rh;
+        if (o.stapel) { rx = x; if (v >= 0) { ry = yS(up + v); rh = yS(up) - ry; up += v; } else { ry = yS(dn); rh = yS(dn + v) - ry; dn += v; } }
+        else { rx = x + gw * j; ry = v >= 0 ? yS(v) : yS(0); rh = Math.abs(yS(v) - yS(0)); }
+        out += '<rect x="' + rx.toFixed(1) + '" y="' + ry.toFixed(1) + '" width="' + Math.max(0.6, gw - (n > 60 ? 0 : 0.6)).toFixed(1) + '" height="' + Math.max(0.5, rh).toFixed(1) + '" fill="' + serien[j].farbe + '"><title>' + esc(o.labels[i] + ' · ' + serien[j].name + ': ' + (o.tipFmt || o.fmt)(v)) + '</title></rect>';
+      }
+    }
+    out += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yS(0) + '" y2="' + yS(0) + '" stroke="#55665F"/>';
+    var every = Math.ceil(n / (rot ? 40 : 16));
+    for (i = 0; i < n; i += every) {
+      var lx = L + slot * i + slot / 2, ly = y0 + ph + 14;
+      out += rot ? '<text transform="translate(' + (lx + 3) + ',' + ly + ') rotate(-45)" text-anchor="end" font-size="10.5" fill="#55665F">' + esc(o.labels[i]) + '</text>' : '<text x="' + lx + '" y="' + ly + '" text-anchor="middle" font-size="11" fill="#55665F">' + esc(o.labels[i]) + '</text>';
+    }
+    if (leg) out += legendeSVG(serien, W, (o.h || 300) + 6).svg;
+    return out + '</svg>';
+  }
+  // Horizontale Balken (gestapelt oder gruppiert)
+  function svgBalken(o) {
+    var W = 980, n = o.labels.length, serien = o.serien, ns = serien.length, ml = Math.min(300, Math.max(90, o.labels.reduce(function (m, l) { return Math.max(m, l.length); }, 0) * 6.4)), L = ml + 10, R = 90, rowH = o.stapel || ns === 1 ? 24 : 12 * ns + 8;
+    var leg = ns > 1 ? Math.ceil(ns / 7) * 18 + 8 : 0, T = 6, ph = n * rowH, H = T + ph + 24 + leg, pw = W - L - R, i, j, mx = 0, mn = 0;
+    for (i = 0; i < n; i++) { var p = 0, q = 0, mp = 0, mq = 0; for (j = 0; j < ns; j++) { var v = serien[j].werte[i] || 0; if (v >= 0) { p += v; mp = Math.max(mp, v); } else { q += v; mq = Math.min(mq, v); } } mx = Math.max(mx, o.stapel ? p : mp); mn = Math.min(mn, o.stapel ? q : mq); }
+    var sc = niceScale(mn, mx || 1, 5), xS = function (v) { return L + (v - sc.min) / (sc.max - sc.min) * pw; }, out = svgKopf(o.id, W, H, o), v2;
+    for (v2 = sc.min; v2 <= sc.max + sc.step / 2; v2 += sc.step) out += '<line x1="' + xS(v2) + '" x2="' + xS(v2) + '" y1="' + T + '" y2="' + (T + ph) + '" stroke="#E1E9E5"/><text x="' + xS(v2) + '" y="' + (T + ph + 15) + '" font-size="11" text-anchor="middle" fill="#55665F">' + esc((o.achseFmt || achse)(v2)) + '</text>';
+    for (i = 0; i < n; i++) {
+      var y = T + i * rowH, up = 0, dn = 0, tot = 0;
+      out += '<text x="' + (L - 8) + '" y="' + (y + (o.stapel || ns === 1 ? 16 : 14)) + '" font-size="12.5" text-anchor="end" fill="#16241F">' + esc(o.labels[i].length > 44 ? o.labels[i].slice(0, 43) + '…' : o.labels[i]) + '</text>';
+      for (j = 0; j < ns; j++) {
+        var val = serien[j].werte[i] || 0; tot += val; if (!val) continue;
+        var x1, x2, yy = o.stapel || ns === 1 ? y + 3 : y + 3 + j * 12, hh = o.stapel || ns === 1 ? rowH - 7 : 10;
+        if (o.stapel) { if (val >= 0) { x1 = xS(up); x2 = xS(up + val); up += val; } else { x1 = xS(dn + val); x2 = xS(dn); dn += val; } } else { x1 = xS(Math.min(0, val)); x2 = xS(Math.max(0, val)); }
+        out += '<rect x="' + x1.toFixed(1) + '" y="' + yy + '" width="' + Math.max(0.6, x2 - x1).toFixed(1) + '" height="' + hh + '" fill="' + serien[j].farbe + '"><title>' + esc(o.labels[i] + ' · ' + serien[j].name + ': ' + o.fmt(val)) + '</title></rect>';
+      }
+      var tx = o.stapel ? xS(up) : xS(Math.max(0, tot)); if (!o.stapel && ns > 1) tx = xS(Math.max.apply(null, serien.map(function (s) { return s.werte[i] || 0; }).concat([0])));
+      out += '<text x="' + (tx + 5) + '" y="' + (y + (o.stapel || ns === 1 ? 16 : 14)) + '" font-size="11.5" fill="#55665F">' + esc(o.fmt(o.stapel ? tot : serien[0].werte[i] || 0)) + '</text>';
+    }
+    out += '<line x1="' + xS(0) + '" x2="' + xS(0) + '" y1="' + T + '" y2="' + (T + ph) + '" stroke="#55665F"/>';
+    if (leg) out += legendeSVG(serien, W, T + ph + 38).svg;
+    return out + '</svg>';
+  }
+  function svgLinien(o) {
+    var W = 980, n = o.labels.length, serien = o.serien, ns = serien.length, L = 64, R = 14, T = 12, Bm = 28, leg = Math.ceil(ns / 7) * 18 + 8, hh = o.h || 280, H = hh + leg, ph = hh - T - Bm, pw = W - L - R, i, j, mx = 0, mn = 0;
+    serien.forEach(function (s) { s.werte.forEach(function (v) { if (v != null) { mx = Math.max(mx, v); mn = Math.min(mn, v); } }); });
+    var sc = niceScale(mn, mx || 1, 5), yS = function (v) { return T + ph - (v - sc.min) / (sc.max - sc.min) * ph; }, xS = function (k) { return n === 1 ? L + pw / 2 : L + pw * k / (n - 1); };
+    var out = svgKopf(o.id, W, H, o), v2;
+    for (v2 = sc.min; v2 <= sc.max + sc.step / 2; v2 += sc.step) out += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yS(v2) + '" y2="' + yS(v2) + '" stroke="#E1E9E5"/><text x="' + (L - 6) + '" y="' + (yS(v2) + 4) + '" font-size="11" text-anchor="end" fill="#55665F">' + esc((o.achseFmt || achse)(v2)) + '</text>';
+    var every = Math.ceil(n / 14);
+    for (i = 0; i < n; i += every) out += '<text x="' + xS(i) + '" y="' + (T + ph + 16) + '" text-anchor="middle" font-size="11" fill="#55665F">' + esc(o.labels[i]) + '</text>';
+    serien.forEach(function (s) {
+      var pts = [], seg = '';
+      for (j = 0; j < n; j++) { var v = s.werte[j]; if (v == null) { if (pts.length) { seg += '<polyline fill="none" stroke="' + s.farbe + '" stroke-width="2.2" points="' + pts.join(' ') + '"/>'; pts = []; } continue; } pts.push(xS(j).toFixed(1) + ',' + yS(v).toFixed(1)); }
+      if (pts.length) seg += '<polyline fill="none" stroke="' + s.farbe + '" stroke-width="2.2" points="' + pts.join(' ') + '"/>';
+      out += seg;
+      for (j = 0; j < n; j++) if (s.werte[j] != null) out += '<rect x="' + (xS(j) - 2.5).toFixed(1) + '" y="' + (yS(s.werte[j]) - 2.5).toFixed(1) + '" width="5" height="5" fill="' + s.farbe + '"><title>' + esc(o.labels[j] + ' · ' + s.name + ': ' + o.fmt(s.werte[j])) + '</title></rect>';
+    });
+    out += legendeSVG(serien, W, hh + 12).svg;
+    return out + '</svg>';
+  }
+  function svgHeat(o) { // o: {id, spalten:n, zellen:[[wt, spalte, wert, tip]], spaltenLabel:[...], max}
+    var cs = 17, L = 34, T = 22, W = Math.max(520, L + o.spalten * (cs + 1) + 14), H = T + 7 * (cs + 1) + 30, out = svgKopf(o.id, W, H, o), i;
+    for (i = 0; i < 7; i++) out += '<text x="' + (L - 6) + '" y="' + (T + i * (cs + 1) + 13) + '" font-size="11" text-anchor="end" fill="#55665F">' + K.WT_KURZ[i] + '</text>';
+    o.spaltenLabel.forEach(function (lb, c) { if (lb) out += '<text x="' + (L + c * (cs + 1)) + '" y="' + (T - 6) + '" font-size="10.5" fill="#55665F">' + esc(lb) + '</text>'; });
+    o.zellen.forEach(function (z) {
+      var a = o.max > 0 ? Math.max(0, Math.min(1, z[2] / o.max)) : 0;
+      out += '<rect x="' + (L + z[1] * (cs + 1)) + '" y="' + (T + z[0] * (cs + 1)) + '" width="' + cs + '" height="' + cs + '" fill="' + (z[2] === null ? '#F2F5F4' : lighten('#006A4D', 1 - (0.12 + 0.88 * a))) + '"><title>' + esc(z[3]) + '</title></rect>';
+    });
+    return out + '</svg>';
+  }
+  function spark(werte, w, h) {
+    var mx = Math.max.apply(null, werte.concat([1])), n = werte.length, pts = werte.map(function (v, i) { return (n === 1 ? w / 2 : i * (w - 2) / (n - 1) + 1).toFixed(1) + ',' + (h - 2 - (v / mx) * (h - 4)).toFixed(1); });
+    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><polyline fill="none" stroke="#006A4D" stroke-width="1.6" points="' + pts.join(' ') + '"/></svg>';
+  }
+
+  /* ======================= HTML-Bausteine ======================= */
+  function kopf(titel, o) {
+    o = o || {};
+    return '<div class="card-head"><h2>' + esc(titel) + '</h2><div class="tools">' + (o.extra || '') + (o.csv ? '<button class="btn sec sm" type="button" data-csv="' + o.csv + '">CSV</button>' : '') + (o.png ? '<button class="btn sec sm" type="button" data-png="' + o.png + '">PNG</button>' : '') + '</div></div>';
+  }
+  function balkenListe(items, fmt, farbe) {
+    var mx = items.reduce(function (m, i) { return Math.max(m, Math.abs(i.v)); }, 0) || 1;
+    return '<div class="bl">' + items.map(function (i) {
+      return '<div class="bl-row"><span class="bl-name" title="' + esc(i.name) + '">' + esc(i.name) + '</span><span class="bl-bar"><i style="width:' + (Math.abs(i.v) / mx * 100).toFixed(1) + '%;background:' + (i.farbe || farbe || '') + '"></i></span><span class="bl-val">' + esc(i.text || fmt(i.v)) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function legendeHtml(namen, farben) { return '<div class="legend">' + namen.map(function (n, i) { return '<span><i style="background:' + farben[i] + '"></i>' + esc(n) + '</span>'; }).join('') + '</div>'; }
+  // Sortierbare Tabelle. cols: [{k,label,fmt(row),num,sortV(row)}]
+  function tabelle(id, cols, rows, o) {
+    o = o || {};
+    var st = S.sort[id] || o.sort || { k: cols[0].k, dir: -1 };
+    var col = cols.filter(function (c) { return c.k === st.k; })[0] || cols[0], sv = col.sortV || function (r) { return r[col.k]; };
+    rows = rows.slice().sort(function (a, b) { var x = sv(a), y = sv(b); return (typeof x === 'string' ? x.localeCompare(y, 'de') : x - y) * st.dir; });
+    var h = '<div class="tablewrap"><table class="t" data-tid="' + id + '"><thead><tr>' + cols.map(function (c) { return '<th class="' + (c.num ? 'num' : '') + '" data-sort="' + c.k + '">' + esc(c.label) + (c.k === st.k ? '<span class="ar">' + (st.dir < 0 ? '▼' : '▲') + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    rows.forEach(function (r, i) {
+      h += '<tr' + (o.click ? ' class="click" data-row="' + i + '" data-rk="' + esc(o.rowKey ? o.rowKey(r) : i) + '"' : '') + '>' + cols.map(function (c) { return '<td class="' + (c.num ? 'num' : '') + '">' + c.fmt(r) + '</td>'; }).join('') + '</tr>';
+      if (o.detail && S.offen[o.detailKey(r)]) h += '<tr class="detailrow"><td colspan="' + cols.length + '">' + o.detail(r) + '</td></tr>';
+    });
+    if (o.summe) h += '<tr class="sum">' + cols.map(function (c) { return '<td class="' + (c.num ? 'num' : '') + '">' + (o.summe[c.k] == null ? '' : o.summe[c.k]) + '</td>'; }).join('') + '</tr>';
+    return h + '</tbody></table></div>';
+  }
+  function bar(v, mx, farbe) { return '<span class="inl" style="width:' + Math.max(1, Math.round(Math.abs(v) / (mx || 1) * 90)) + 'px;background:' + (farbe || '') + '"></span>'; }
+
+  /* ======================= Laden ======================= */
+  function ladeStatus(html) { $('ladestatus').innerHTML = html; }
+  function dateienLaden(liste) {
+    var files = Array.prototype.slice.call(liste).filter(function (f) { return /\.(csv|txt)$/i.test(f.name) || f.type === 'text/csv' || f.type === 'text/plain' || !f.type; });
+    if (!files.length) { ladeStatus('<div class="note bad">Keine CSV-Datei erkannt.</div>'); return Promise.resolve(); }
+    S.demo = false;
+    var gesamt = files.reduce(function (s, f) { return s + f.size; }, 0), gelesen = 0, meldungen = [], t0 = Date.now();
+    if (!S.B) S.B = K.neuerSammler();
+    var weiter = Promise.resolve();
+    files.forEach(function (file) {
+      weiter = weiter.then(function () {
+        var idx0 = S.B.dateien.length;
+        function fortschritt(b) { gelesen += b; var p = Math.min(100, gelesen / gesamt * 100); ladeStatus('<div class="note info">Lese „' + esc(file.name) + '“ … ' + zahl(S.B.n) + ' Zeilen</div><div class="progress"><i style="width:' + p.toFixed(1) + '%"></i></div>'); }
+        return dateiLesen(file, fortschritt).then(function (info) {
+          meldungen.push({ ok: true, name: file.name, info: info });
+        }, function (err) {
+          if (S.B.dateien.length > idx0) K.dateiEntfernen(S.B, idx0);
+          meldungen.push({ ok: false, name: file.name, text: err && err.message ? err.message : String(err) });
+        });
+      });
+    });
+    return weiter.then(function () {
+      var ok = meldungen.filter(function (m) { return m.ok; }).length;
+      ladeStatus(meldungen.map(function (m) {
+        return m.ok ? '<div class="note ok">„' + esc(m.name) + '“: ' + zahl(m.info.zeilen) + ' Zeilen gelesen (' + esc(m.info.codierung) + ', Trenner „' + esc(m.info.trenner === '\t' ? 'Tab' : m.info.trenner) + '“) in ' + ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',') + ' s.</div>' : '<div class="note bad"><b>„' + esc(m.name) + '“ konnte nicht gelesen werden.</b><br>' + esc(m.text) + '</div>';
+      }).join(''));
+      if (ok) starteAuswertung();
+    });
+  }
+  function dateiLesen(file, onBytes) {
+    var B = S.B, E = new K.Einleser(B, S.cfg, file.name), dec = null, pending = new Uint8Array(0), erste = true;
+    function concat(a, b) { var c = new Uint8Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; }
+    function verarbeite(u8, letzte) {
+      if (erste) {
+        pending = concat(pending, u8);
+        if (pending.length < 65536 && !letzte) return;
+        var c = K.waehleCodierung(pending.subarray(0, 65536)); E.setzeCodierung(c.codierung); dec = new TextDecoder(c.codierung);
+        u8 = pending.subarray(c.bom); pending = null; erste = false;
+      }
+      E.feed(dec.decode(u8, { stream: !letzte }));
+    }
+    if (!file.stream) return file.arrayBuffer().then(function (buf) { var u8 = new Uint8Array(buf); onBytes(u8.length); verarbeite(u8, true); return E.ende(); });
+    var reader = file.stream().getReader();
+    function pump() {
+      return reader.read().then(function (r) {
+        if (r.done) { verarbeite(new Uint8Array(0), true); return E.ende(); }
+        onBytes(r.value.length); verarbeite(r.value, false);
+        return new Promise(function (res) { setTimeout(res, 0); }).then(pump);
+      });
+    }
+    return pump();
+  }
+  function demoLaden() {
+    S.B = K.neuerSammler(); S.cfg = S.cfg || ladeConfig();
+    var E = new K.Einleser(S.B, S.cfg, 'Beispieldaten-Q1-2026 (erfunden).csv'); E.setzeCodierung('Beispiel');
+    E.feed(K.beispielCSV({ produktId: true })); E.ende(); S.demo = true; starteAuswertung();
+  }
+
+  /* ======================= Auswertung starten ======================= */
+  function starteAuswertung() {
+    S.ds = K.anwenden(S.B, S.cfg);
+    var ds = S.ds;
+    S.f.von = ds.dayMin; S.f.bis = ds.dayMax; S.f.basis = 'verkauf';
+    S.sel = { st: ones(ds.stNames.length), sart: ones(ds.sartNames.length), art: ones(ds.artNames.length), grp: ones(ds.grpNames.length), zk: ones(3), kg: ones(ds.kgNames.length), file: ones(S.B.dateien.length) }; S.varSet = {};
+    S.findings = null;
+    $('start').classList.add('hidden'); $('app').classList.remove('hidden'); $('btn-add').classList.remove('hidden');
+    $('demo-banner').classList.toggle('hidden', !S.demo);
+    baueTabs(); baueFilter(); zeigeDateien(); aktualisieren();
+  }
+  function ones(n) { var a = new Uint8Array(n); a.fill(1); return a; }
+  function allesAn(a) { for (var i = 0; i < a.length; i++) if (!a[i]) return false; return true; }
+  function filterObjekt(von, bis) {
+    var m = {}, s = S.sel;
+    ['st', 'sart', 'art', 'grp', 'zk', 'kg', 'file'].forEach(function (k) { if (!allesAn(s[k])) m[k] = s[k]; });
+    var vs = Object.keys(S.varSet);
+    if (vs.length) { var mv = new Uint8Array(S.ds.varLabel.length); vs.forEach(function (v) { mv[+v] = 1; }); m.var = mv; }
+    return { von: von, bis: bis, basis: S.f.basis, m: m };
+  }
+  var aktualisieren = function () {
+    var ds = S.ds, f = filterObjekt(S.f.von, S.f.bis);
+    S.idx = K.filter(ds, f);
+    S.kz = K.kennzahlen(ds, S.idx, S.f.basis === 'buchung' ? ds.buch : ds.day);
+    var len = S.f.bis - S.f.von + 1, pv = S.f.von - len;
+    S.kzPrev = null;
+    if (pv >= ds.dayMin) { var ip = K.filter(ds, filterObjekt(pv, S.f.von - 1)); S.kzPrev = K.kennzahlen(ds, ip, S.f.basis === 'buchung' ? ds.buch : ds.day); S.prevText = K.fmtDatum(pv) + ' – ' + K.fmtDatum(S.f.von - 1); }
+    S.dirty = {}; TABS.forEach(function (t) { S.dirty[t.id] = true; });
+    renderKpis(); renderTab(S.tab); updFilterLabels();
+  };
+  var aktualisierenSpaeter = debounce(function () { aktualisieren(); }, 60);
+
+  /* ======================= Dateien, Filter ======================= */
+  function zeigeDateien() {
+    var B = S.B, fund = S.findings || (S.findings = K.pruefen(S.ds)), warn = fund.filter(function (x) { return x.stufe === 'warn'; }).length;
+    $('dateien').innerHTML = B.dateien.map(function (d, i) {
+      return '<span class="chip"><b>' + esc(d.name) + '</b><span class="muted">' + (d.von != null ? K.fmtDatum(d.von) + ' – ' + K.fmtDatum(d.bis) + ' · ' : '') + zahl(d.zeilen) + ' Zeilen</span><button type="button" data-datei-weg="' + i + '" title="Datei entfernen" aria-label="Datei ' + esc(d.name) + ' entfernen">×</button></span>';
+    }).join('') + '<button type="button" class="pillnote ' + (warn ? 'warn' : 'ok') + '" data-gehe="pruefung">' + (warn ? 'Prüfung: ' + warn + ' Warnung' + (warn > 1 ? 'en' : '') : 'Prüfung: keine Warnungen') + '</button>' +
+      (S.cfg && S.configVerworfen ? '<span class="pillnote warn">Gespeicherte Einstellungen stammten von einer älteren Programmversion und wurden zurückgesetzt.</span>' : '');
+  }
+  function baueFilter() {
+    var ds = S.ds, B = S.B;
+    var stByArt = ds.sartNames.map(function (a, ai) { return ds.stNames.map(function (n, i) { return i; }).filter(function (i) { return ds.stSart[i] === ai; }).sort(function (x, y) { return ds.stNames[x].localeCompare(ds.stNames[y], 'de'); }); });
+    function chips(key, namen, farben, auch) { return '<div class="checks">' + namen.map(function (n, i) { if (auch && !auch(i)) return ''; return '<label><input type="checkbox" data-fk="' + key + '" value="' + i + '" checked>' + (farben ? '<i style="background:' + farben[i] + '"></i>' : '') + esc(n) + '</label>'; }).join('') + '</div>'; }
+    var quick = '<option value="">Schnellwahl …</option><option value="' + ds.dayMin + ':' + ds.dayMax + '">Gesamter Zeitraum</option>', y0 = K.datumVon(ds.dayMin).y, y1 = K.datumVon(ds.dayMax).y, y, q, m;
+    function tagVon(y, mo) { return Math.round(Date.UTC(y, mo, 1) / 86400000); }
+    var js = '', qs = '', ms = '';
+    for (y = y0; y <= y1; y++) {
+      js += '<option value="' + tagVon(y, 0) + ':' + (tagVon(y + 1, 0) - 1) + '">Jahr ' + y + '</option>';
+      for (q = 0; q < 4; q++) { var a = tagVon(y, q * 3), b = tagVon(y, q * 3 + 3) - 1; if (b >= ds.dayMin && a <= ds.dayMax) qs += '<option value="' + a + ':' + b + '">Q' + (q + 1) + ' ' + y + '</option>'; }
+      for (m = 0; m < 12; m++) { var a2 = tagVon(y, m), b2 = tagVon(y, m + 1) - 1; if (b2 >= ds.dayMin && a2 <= ds.dayMax) ms += '<option value="' + a2 + ':' + b2 + '">' + K.MONATE[m] + ' ' + y + '</option>'; }
+    }
+    quick += '<optgroup label="Jahre">' + js + '</optgroup><optgroup label="Quartale">' + qs + '</optgroup><optgroup label="Monate">' + ms + '</optgroup>';
+    var stListe = stByArt.map(function (ids, ai) {
+      if (!ids.length) return '';
+      return '<div class="gh"><span>' + esc(ds.sartNames[ai]) + '</span><span><a href="#" data-st-art="' + ai + ':1">alle</a> · <a href="#" data-st-art="' + ai + ':0">keine</a></span></div>' + ids.map(function (i) { return '<label class="row"><input type="checkbox" data-fk="st" value="' + i + '" checked>' + esc(ds.stNames[i]) + '</label>'; }).join('');
+    }).join('');
+    var grpListe = ds.grpNames.map(function (n, i) { return { n: n, i: i }; }).sort(function (a, b) { return ds.artNames[ds.grpArt[a.i]].localeCompare(ds.artNames[ds.grpArt[b.i]], 'de') || a.n.localeCompare(b.n, 'de'); });
+    var gl = '', last = -1;
+    grpListe.forEach(function (g) { if (ds.grpArt[g.i] !== last) { last = ds.grpArt[g.i]; gl += '<div class="gh"><span>' + esc(ds.artNames[last]) + '</span></div>'; } gl += '<label class="row"><input type="checkbox" data-fk="grp" value="' + g.i + '" checked>' + esc(g.n) + '</label>'; });
+    $('filterbar').innerHTML =
+      '<div class="fgroup"><label for="f-von">Zeitraum</label><div class="fbar-in"><input type="date" id="f-von"><span>bis</span><input type="date" id="f-bis"><select id="f-quick" aria-label="Schnellwahl Zeitraum">' + quick + '</select></div></div>' +
+      '<div class="fgroup"><span class="fl">Auswertung nach</span><div class="tog" id="f-basis"><button type="button" data-b="verkauf" aria-pressed="true">Verkaufsdatum</button><button type="button" data-b="buchung" aria-pressed="false">Buchungsdatum</button></div></div>' +
+      '<div class="fgroup"><span class="fl">Standort</span><details class="pop"><summary id="lbl-st">Alle</summary><div class="popbody">' + stListe + '</div></details></div>' +
+      '<div class="fgroup"><span class="fl">Standortart</span>' + chips('sart', ds.sartNames, null, function (i) { return stByArt[i].length > 0; }) + '</div>' +
+      '<div class="fgroup"><span class="fl">Produktart</span>' + chips('art', ds.artNames, ds.artColors) + '</div>' +
+      '<div class="fgroup"><span class="fl">Produkte</span><details class="pop"><summary id="lbl-prod">Alle</summary><div class="popbody"><div class="gh"><span>Produktgruppen</span><span><a href="#" data-grp-all="1">alle</a> · <a href="#" data-grp-all="0">keine</a></span></div>' + gl +
+        '<div class="gh"><span>Einzelne Produkte / IDs</span><span><a href="#" data-var-leer="1">Auswahl löschen</a></span></div><input type="search" id="var-q" placeholder="Bezeichnung oder ID suchen …"><div id="var-liste"></div></div></details></div>' +
+      '<div class="fgroup"><span class="fl">Zahlung</span><div class="checks">' + ['Bar', 'Karte', 'Sonstige'].map(function (n, i) { return '<label><input type="checkbox" data-fk="zk" value="' + i + '" checked>' + n + '</label>'; }).join('') + '</div></div>' +
+      (ds.kgNames.length > 1 ? '<div class="fgroup"><span class="fl">Kartentyp</span>' + chips('kg', ds.kgNames) + '</div>' : '') +
+      (B.dateien.length > 1 ? '<div class="fgroup"><span class="fl">Quelldatei</span>' + chips('file', B.dateien.map(function (d) { return d.name; })) + '</div>' : '') +
+      '<div class="fgroup"><span class="fl">&nbsp;</span><button type="button" class="btn sec sm" id="f-reset">Zurücksetzen</button></div>';
+    syncFilterUI(); varListe();
+  }
+  function syncFilterUI() {
+    $('f-von').value = K.isoDatum(S.f.von); $('f-bis').value = K.isoDatum(S.f.bis); $('f-von').min = $('f-bis').min = K.isoDatum(S.ds.dayMin); $('f-von').max = $('f-bis').max = K.isoDatum(Math.max(S.ds.dayMax, S.ds.buchMax));
+    document.querySelectorAll('#f-basis button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.b === S.f.basis)); });
+    document.querySelectorAll('#filterbar [data-fk]').forEach(function (cb) {
+      var k = cb.dataset.fk, v = +cb.value; cb.checked = k === 'var' ? !!S.varSet[v] : !!S.sel[k][v];
+    });
+  }
+  function updFilterLabels() {
+    var ds = S.ds, s = S.sel, ns = 0; for (var i = 0; i < s.st.length; i++) ns += s.st[i];
+    $('lbl-st').textContent = ns === s.st.length ? 'Alle Standorte (' + ns + ')' : ns + ' von ' + s.st.length + ' Standorten';
+    var ng = 0; for (var j = 0; j < s.grp.length; j++) ng += s.grp[j];
+    var nv = Object.keys(S.varSet).length;
+    $('lbl-prod').textContent = (ng === s.grp.length && !nv) ? 'Alle Produkte' : (nv ? nv + ' einzelne Produkte' + (ng < s.grp.length ? ' (+ Gruppenfilter)' : '') : ng + ' von ' + s.grp.length + ' Gruppen');
+  }
+  function varListe() {
+    var q = ($('var-q').value || '').toLowerCase().trim(), ds = S.ds, out = '', n = 0;
+    var gewaehlt = Object.keys(S.varSet).map(Number);
+    var kand = gewaehlt.slice();
+    if (q) for (var i = 0; i < ds.varLabel.length && kand.length < 60; i++) if (kand.indexOf(i) < 0 && ds.varLabel[i].toLowerCase().indexOf(q) >= 0) kand.push(i);
+    kand.forEach(function (i) { n++; out += '<label class="row"><input type="checkbox" data-fk="var" value="' + i + '"' + (S.varSet[i] ? ' checked' : '') + '>' + esc(ds.varLabel[i]) + '</label>'; });
+    $('var-liste').innerHTML = out || '<p class="muted" style="font-size:13.5px">' + (q ? 'Nichts gefunden.' : 'Tippen, um einzelne Produkte oder Produkt-IDs zu wählen. Ohne Auswahl werden alle Produkte der gewählten Gruppen ausgewertet.') + '</p>';
+  }
+
+  /* ======================= Kennzahlen ======================= */
+  function delta(cur, prev, umgekehrt) {
+    if (prev == null || prev === 0) return '';
+    var d = (cur - prev) / Math.abs(prev), up = d > 0;
+    return '<div class="d ' + (Math.abs(d) < 0.0005 ? '' : (up !== !!umgekehrt) ? 'up' : 'down') + '">' + (up ? '▲ ' : d < 0 ? '▼ ' : '') + nf1.format(Math.abs(d) * 100) + ' % ggü. Vorzeitraum</div>';
+  }
+  function renderKpis() {
+    var kz = S.kz, p = S.kzPrev, tage = S.f.bis - S.f.von + 1;
+    var stAktiv = {}; for (var i = 0; i < S.idx.length; i++) stAktiv[S.ds.st[S.idx[i]]] = 1;
+    var sPrev = p ? p.cent / tage : null;
+    $('kpis').innerHTML = [
+      ['Umsatz', eur(kz.cent), p ? delta(kz.cent, p.cent) : ''],
+      ['Stück', zahl(kz.qty), p ? delta(kz.qty, p.qty) : ''],
+      ['Ø Umsatz je Kalendertag', eur(kz.cent / tage), p ? delta(kz.cent / tage, sPrev) : '<div class="d">' + zahl(tage) + ' Tage im Zeitraum</div>'],
+      ['Kartenanteil am Umsatz', pct(kz.kartenAnteil), p ? '<div class="d">Vorzeitraum: ' + pct(p.kartenAnteil) + '</div>' : ''],
+      ['Storno (Fahrausweise)', eur(kz.stornoCent), '<div class="d">' + pct(kz.stornoQuote) + ' vom Umsatz · ' + zahl(-kz.stornoQty) + ' Stück</div>'],
+      ['Aktive Standorte', zahl(Object.keys(stAktiv).length), '<div class="d">' + zahl(kz.verkaufstage) + ' Verkaufstage</div>']
+    ].map(function (k) { return '<div class="kpi"><div class="l">' + esc(k[0]) + '</div><div class="v">' + esc(k[1]) + '</div>' + (k[2] || '<div class="d">&nbsp;</div>') + '</div>'; }).join('') +
+      (p ? '' : '');
+    $('kpis').title = S.kzPrev ? 'Vorzeitraum: ' + S.prevText : '';
+  }
+
+  /* ======================= Tabs ======================= */
+  var TABS = [
+    { id: 'uebersicht', label: 'Übersicht', render: rUebersicht },
+    { id: 'pivot', label: 'Freie Auswertung', render: rPivot },
+    { id: 'standorte', label: 'Standorte', render: rStandorte },
+    { id: 'produkte', label: 'Produkte', render: rProdukte },
+    { id: 'zahlung', label: 'Zahlung', render: rZahlung },
+    { id: 'zeit', label: 'Zeit & Jahre', render: rZeit },
+    { id: 'pruefung', label: 'Prüfung', render: rPruefung },
+    { id: 'daten', label: 'Daten', render: rDaten }
+  ];
+  function baueTabs() {
+    $('tabs').innerHTML = TABS.map(function (t) { return '<button type="button" role="tab" id="tab-' + t.id + '" data-tab="' + t.id + '" aria-selected="' + (t.id === S.tab) + '">' + esc(t.label) + '</button>'; }).join('');
+    $('panels').innerHTML = TABS.map(function (t) { return '<section class="panel' + (t.id === S.tab ? ' on' : '') + '" id="p-' + t.id + '" role="tabpanel" aria-labelledby="tab-' + t.id + '"></section>'; }).join('');
+  }
+  function renderTab(id) {
+    S.tab = id;
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === id)); });
+    document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + id); });
+    if (S.dirty[id]) { var t = TABS.filter(function (x) { return x.id === id; })[0]; try { $('p-' + id).innerHTML = t.render(); } catch (e) { $('p-' + id).innerHTML = '<div class="note bad">' + esc(e.message) + '</div>'; } S.dirty[id] = false; }
+  }
+
+  /* ----- Übersicht ----- */
+  function zeitBuckets(unit) {
+    var ds = S.ds, von = S.f.von, bis = S.f.bis, basis = S.f.basis === 'buchung' ? ds.buch : ds.day, i;
+    function startOf(d) { if (unit === 'tag') return d; if (unit === 'woche') return d - K.wochentag(d); var o = K.datumVon(d); return Math.round(Date.UTC(o.y, o.m, 1) / 86400000); }
+    var starts = [], b2i = {}, d2b = new Int32Array(bis - von + 1), cur = startOf(von);
+    while (cur <= bis) { b2i[cur] = starts.length; starts.push(cur); if (unit === 'tag') cur += 1; else if (unit === 'woche') cur += 7; else { var o = K.datumVon(cur); cur = Math.round(Date.UTC(o.y, o.m + 1, 1) / 86400000); } }
+    for (var d = von; d <= bis; d++) d2b[d - von] = b2i[startOf(d)];
+    var na = ds.artNames.length, werte = []; for (i = 0; i < na; i++) werte.push(new Float64Array(starts.length));
+    for (var k = 0; k < S.idx.length; k++) { var r = S.idx[k]; werte[ds.art[r]][d2b[basis[r] - von]] += ds.cent[r]; }
+    var mehrJahre = K.datumVon(von).y !== K.datumVon(bis).y;
+    var labels = starts.map(function (s) {
+      var o = K.datumVon(s);
+      return unit === 'tag' ? (o.d < 10 ? '0' : '') + o.d + '.' + (o.m < 9 ? '0' : '') + (o.m + 1) + '.' : unit === 'woche' ? 'KW ' + K.isoWoche(s).woche + (mehrJahre ? '/' + String(K.isoWoche(s).jahr).slice(2) : '') : K.MO_KURZ[o.m] + ' ' + String(o.y).slice(2);
+    });
+    return { labels: labels, starts: starts, werte: werte };
+  }
+  function rUebersicht() {
+    var ds = S.ds, span = S.f.bis - S.f.von + 1, unit = S.zeit === 'auto' ? (span <= 120 ? 'tag' : span <= 800 ? 'woche' : 'monat') : S.zeit;
+    var zb = zeitBuckets(unit), serien = ds.artNames.map(function (n, i) { return { name: n, farbe: ds.artColors[i], werte: Array.prototype.slice.call(zb.werte[i]) }; }).filter(function (s) { return s.werte.some(function (v) { return v !== 0; }); });
+    var tog = '<div class="tog" id="zeit-tog">' + [['tag', 'Tag'], ['woche', 'Woche'], ['monat', 'Monat']].map(function (u) { return '<button type="button" data-zeit="' + u[0] + '" aria-pressed="' + (u[0] === unit) + '">' + u[1] + '</button>'; }).join('') + '</div>';
+    var titel = 'Umsatz je ' + { tag: 'Tag', woche: 'Woche', monat: 'Monat' }[unit] + ' nach Produktart';
+    exportRegistrieren('ue-zeit', 'umsatz-' + unit, [unit === 'tag' ? 'Tag' : unit === 'woche' ? 'Woche (Montag)' : 'Monat'].concat(serien.map(function (s) { return s.name + ' (€)'; })).concat(['Summe (€)']),
+      zb.starts.map(function (s, i) { var sum = 0; return [unit === 'monat' ? K.isoDatum(s).slice(0, 7) : K.fmtDatum(s)].concat(serien.map(function (x) { sum += x.werte[i]; return csvZahl(x.werte[i] / 100, 2); })).concat([csvZahl(sum / 100, 2)]); }));
+    var h = '<div class="card">' + kopf(titel, { extra: tog, csv: 'ue-zeit', png: 'svg-ue-zeit' }) + svgSaeulen({ id: 'svg-ue-zeit', labels: zb.labels, serien: serien, stapel: true, fmt: eur, titel: titel, sub: zeitraumText(), datei: 'umsatz-' + unit, h: 300, zeigeLegende: true }) + '</div>';
+    // Produktart-Anteile
+    var perArt = new Float64Array(ds.artNames.length), perSt = new Float64Array(ds.stNames.length), perGrp = new Float64Array(ds.grpNames.length), i;
+    for (i = 0; i < S.idx.length; i++) { var r = S.idx[i]; perArt[ds.art[r]] += ds.cent[r]; perSt[ds.st[r]] += ds.cent[r]; perGrp[ds.grp[r]] += ds.cent[r]; }
+    var tot = S.kz.cent, posTot = 0; perArt.forEach(function (v) { if (v > 0) posTot += v; });
+    var artItems = ds.artNames.map(function (n, i) { return { name: n, v: perArt[i], farbe: ds.artColors[i], text: eur(perArt[i]) + ' · ' + pct(tot ? perArt[i] / tot : 0) }; }).filter(function (x) { return x.v !== 0; }).sort(function (a, b) { return b.v - a.v; });
+    function top(arr, namen, n) { return Array.prototype.map.call(arr, function (v, i) { return { name: namen[i], v: v, i: i }; }).filter(function (x) { return x.v > 0; }).sort(function (a, b) { return b.v - a.v; }).slice(0, n); }
+    var stTop = top(perSt, ds.stNames, 10), gTop = top(perGrp, ds.grpNames, 10);
+    exportRegistrieren('ue-st', 'top-standorte', ['Standort', 'Umsatz (€)'], stTop.map(function (x) { return [x.name, csvZahl(x.v / 100, 2)]; }));
+    exportRegistrieren('ue-grp', 'top-produktgruppen', ['Produktgruppe', 'Umsatz (€)'], gTop.map(function (x) { return [x.name, csvZahl(x.v / 100, 2)]; }));
+    h += '<div class="grid2" style="margin-top:12px"><div class="card">' + kopf('Umsatz nach Produktart') + '<div class="stack">' + artItems.filter(function (x) { return x.v > 0; }).map(function (x) { return '<i style="width:' + (x.v / (posTot || 1) * 100).toFixed(2) + '%;background:' + x.farbe + '" title="' + esc(x.name + ': ' + x.text) + '"></i>'; }).join('') + '</div>' + balkenListe(artItems, eur) + '</div>' +
+      '<div class="card">' + kopf('Top 10 Standorte', { csv: 'ue-st' }) + balkenListe(stTop.map(function (x) { return { name: x.name, v: x.v }; }), eur) + '</div>' +
+      '<div class="card">' + kopf('Top 10 Produktgruppen', { csv: 'ue-grp' }) + balkenListe(gTop.map(function (x) { return { name: x.name, v: x.v }; }), eur) + '</div></div>';
+    return h;
+  }
+
+  /* ----- Freie Auswertung (Pivot) ----- */
+  function rPivot() {
+    var ds = S.ds, dims = K.dimensionen(ds, S.f.basis === 'buchung' ? ds.buch : null), pv = S.pv, dz = dims.byId[pv.z] || dims.byId.standort, dsp = pv.s ? dims.byId[pv.s] : null;
+    function sel(id, cur, opts, leer) { return '<select id="' + id + '">' + (leer ? '<option value="">' + leer + '</option>' : '') + opts + '</select>'; }
+    var dopt = function (cur) { return dims.map(function (d) { return '<option value="' + d.id + '"' + (d.id === cur ? ' selected' : '') + '>' + esc(d.label) + '</option>'; }).join(''); };
+    var mopt = Object.keys(K.MASSE).map(function (m) { return '<option value="' + m + '"' + (m === pv.m ? ' selected' : '') + '>' + esc(K.MASSE[m].label) + '</option>'; }).join('');
+    var topt = [['balken', 'Balken (waagerecht)'], ['saeulen', 'Säulen'], ['linien', 'Linien'], ['tabelle', 'Nur Tabelle']].map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === pv.typ ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('');
+    var nopt = [5, 10, 20, 50, 0].map(function (n) { return '<option value="' + n + '"' + (n === pv.top ? ' selected' : '') + '>' + (n ? 'Top ' + n : 'alle') + '</option>'; }).join('');
+    var ctrl = '<div class="ctrl"><div class="fgroup"><label for="pv-z">Zeilen</label>' + sel('pv-z', pv.z, dopt(pv.z)) + '</div><div class="fgroup"><label for="pv-s">Spalten (optional)</label>' + sel('pv-s', pv.s, dopt(pv.s), '— keine —') + '</div><div class="fgroup"><label for="pv-m">Kennzahl</label>' + sel('pv-m', pv.m, mopt) + '</div><div class="fgroup"><label for="pv-t">Darstellung</label>' + sel('pv-t', pv.typ, topt) + '</div><div class="fgroup"><label for="pv-n">Anzahl Zeilen im Diagramm</label>' + sel('pv-n', pv.top, nopt) + '</div></div>';
+    var res;
+    try { res = K.pivot(ds, S.idx, dz, dsp, pv.m); } catch (e) { return '<div class="card">' + kopf('Freie Auswertung') + ctrl + '<div class="note warn">' + esc(e.message) + '</div></div>'; }
+    var zeitDim = !!dz.zeit, zeilen = res.zeilen.slice();
+    if (!zeitDim) zeilen.sort(function (a, b) { return Math.abs(b.summe) - Math.abs(a.summe); });
+    var limit = pv.top && !zeitDim ? pv.top : (pv.top ? Math.max(pv.top, 60) : 0), gez = limit ? zeilen.slice(0, limit) : zeilen;
+    var farben = function (ci) { return dsp && dsp.id === 'produktart' ? ds.artColors[res.spalten[ci].key] : PALETTE[ci % PALETTE.length]; };
+    var serien = res.spalten ? res.spalten.map(function (c, ci) { return { name: c.label, farbe: farben(ci), werte: gez.map(function (r) { return r.werte[c.key]; }) }; }) : [{ name: K.MASSE[pv.m].label, farbe: PALETTE[0], werte: gez.map(function (r) { return r.summe; }) }];
+    var stapel = !!res.spalten && pv.m !== 'schnitt', fmt = function (v) { return massFmt(pv.m, v); }, titel = K.MASSE[pv.m].label + ' nach ' + dz.label + (dsp ? ' und ' + dsp.label : '');
+    var chart = '';
+    if (pv.typ !== 'tabelle' && gez.length) {
+      var o = { id: 'svg-pv', labels: gez.map(function (r) { return r.label; }), serien: serien, stapel: stapel, fmt: fmt, achseFmt: function (v) { return massAchse(pv.m, v); }, titel: titel, sub: zeitraumText(), datei: 'auswertung', h: 320 };
+      chart = pv.typ === 'balken' ? svgBalken(o) : pv.typ === 'linien' ? svgLinien(o) : svgSaeulen(o);
+    }
+    var kopfZ = [dz.label].concat(res.spalten ? res.spalten.map(function (c) { return c.label; }) : [K.MASSE[pv.m].label]).concat(res.spalten ? ['Summe'] : []);
+    var csvRows = zeilen.map(function (r) { var dez = (pv.m === 'stueck' || pv.m === 'positionen') ? 0 : 2, cv = function (v) { return csvZahl(dez ? v / 100 : v, dez); }; return [r.label].concat(res.spalten ? res.spalten.map(function (c) { return cv(r.werte[c.key]); }).concat([cv(r.summe)]) : [cv(r.summe)]); });
+    exportRegistrieren('pv', 'auswertung-' + dz.id + (dsp ? '-' + dsp.id : '') + '-' + pv.m, kopfZ, csvRows);
+    var tab = '<div class="tablewrap"><table class="t"><thead><tr><th>' + esc(dz.label) + '</th>' + (res.spalten ? res.spalten.map(function (c) { return '<th class="num">' + esc(c.label) + '</th>'; }).join('') + '<th class="num">Summe</th>' : '<th class="num">' + esc(K.MASSE[pv.m].label) + '</th>') + '</tr></thead><tbody>';
+    zeilen.slice(0, 600).forEach(function (r) { tab += '<tr><td>' + esc(r.label) + '</td>' + (res.spalten ? res.spalten.map(function (c) { return '<td class="num">' + fmt(r.werte[c.key]) + '</td>'; }).join('') + '<td class="num"><b>' + fmt(r.summe) + '</b></td>' : '<td class="num">' + fmt(r.summe) + '</td>'); tab += '</tr>'; });
+    tab += '<tr class="sum"><td>Gesamt</td>' + (res.spalten ? res.spaltenSummen.map(function (v) { return '<td class="num">' + fmt(v) + '</td>'; }).join('') + '<td class="num">' + fmt(res.gesamt) + '</td>' : '<td class="num">' + fmt(res.gesamt) + '</td>') + '</tr></tbody></table></div>' + (zeilen.length > 600 ? '<p class="muted">Tabelle zeigt die ersten 600 von ' + zeilen.length + ' Zeilen; der CSV-Export enthält alle.</p>' : '');
+    return '<div class="card">' + kopf('Freie Auswertung', { csv: 'pv', png: chart ? 'svg-pv' : '' }) + '<p class="muted" style="font-size:14px">Zeilen, Spalten und Kennzahl frei wählen – die Filter oben gelten weiterhin. Beispiele: Produktgruppe × Jahr, Standort × Zahlungsart, Monat × Produktart, Produkt-ID × Standort.</p>' + ctrl + chart + '</div><div class="card">' + kopf('Tabelle') + tab + '</div>';
+  }
+
+  /* ----- Standorte ----- */
+  function rStandorte() {
+    var ds = S.ds, ns = ds.stNames.length, idx = S.idx, i, r;
+    var cent = new Float64Array(ns), qty = new Float64Array(ns), kart = new Float64Array(ns), sto = new Float64Array(ns), posn = new Float64Array(ns), tage = [], wochen = Math.ceil((S.f.bis - S.f.von + 1) / 7), spk = [];
+    for (i = 0; i < ns; i++) { tage.push({}); spk.push(new Float64Array(wochen)); }
+    var basis = S.f.basis === 'buchung' ? ds.buch : ds.day, stAi = ds.artNames.indexOf((ds.cfg.storno && ds.cfg.storno.art) || 'Fahrausweise');
+    for (var k = 0; k < idx.length; k++) {
+      r = idx[k]; var s = ds.st[r]; cent[s] += ds.cent[r]; qty[s] += ds.qty[r]; posn[s]++; tage[s][basis[r]] = 1; spk[s][Math.floor((basis[r] - S.f.von) / 7)] += ds.cent[r];
+      if (ds.zk[r] === 1) kart[s] += ds.cent[r]; if (ds.qty[r] < 0 && ds.art[r] === stAi) sto[s] += ds.cent[r];
+    }
+    var total = S.kz.cent, mx = 0; for (i = 0; i < ns; i++) mx = Math.max(mx, Math.abs(cent[i]));
+    var rows = []; for (i = 0; i < ns; i++) if (posn[i]) rows.push({ i: i, name: ds.stNames[i], art: ds.stArts[i], cent: cent[i], qty: qty[i], pos: posn[i], kart: cent[i] ? kart[i] / cent[i] : 0, sto: sto[i], tage: Object.keys(tage[i]).length, spk: spk[i] });
+    var cols = [
+      { k: 'name', label: 'Standort', fmt: function (r) { return '<span class="tw">' + (S.offen['st' + r.i] ? '▾' : '▸') + '</span>' + esc(r.name); } },
+      { k: 'art', label: 'Art', fmt: function (r) { return esc(r.art); } },
+      { k: 'cent', label: 'Umsatz', num: true, fmt: function (r) { return eur(r.cent); } },
+      { k: 'anteil', label: 'Anteil', sortV: function (r) { return r.cent; }, fmt: function (r) { return bar(r.cent, mx) + (total ? pct(r.cent / total) : ''); } },
+      { k: 'qty', label: 'Stück', num: true, fmt: function (r) { return zahl(r.qty); } },
+      { k: 'sch', label: 'Ø/Verkaufstag', num: true, sortV: function (r) { return r.tage ? r.cent / r.tage : 0; }, fmt: function (r) { return r.tage ? eur(r.cent / r.tage) : '–'; } },
+      { k: 'kart', label: 'Kartenanteil', num: true, fmt: function (r) { return pct(r.kart); } },
+      { k: 'sto', label: 'Storno', num: true, sortV: function (r) { return -r.sto; }, fmt: function (r) { return r.sto ? eur(r.sto) : '–'; } },
+      { k: 'tage', label: 'Verkaufstage', num: true, fmt: function (r) { return zahl(r.tage); } },
+      { k: 'verlauf', label: 'Verlauf (Woche)', sortV: function () { return 0; }, fmt: function (r) { return spark(Array.prototype.slice.call(r.spk), 90, 22); } }
+    ];
+    exportRegistrieren('st', 'standorte', ['Standort', 'Art', 'Umsatz (€)', 'Stück', 'Positionen', 'Ø Umsatz je Verkaufstag (€)', 'Kartenanteil', 'Storno (€)', 'Verkaufstage'],
+      rows.map(function (r) { return [r.name, r.art, csvZahl(r.cent / 100, 2), r.qty, r.pos, csvZahl(r.tage ? r.cent / r.tage / 100 : 0, 2), csvZahl(r.kart * 100, 1), csvZahl(r.sto / 100, 2), r.tage]; }));
+    return '<div class="card">' + kopf('Standorte im Vergleich', { csv: 'st' }) + '<p class="muted" style="font-size:14px">Zeile anklicken für Details (Produkte, Zahlung, Wochentage).</p>' +
+      tabelle('tb-st', cols, rows, { sort: { k: 'cent', dir: -1 }, click: true, rowKey: function (r) { return 'st' + r.i; }, detailKey: function (r) { return 'st' + r.i; }, detail: standortDetail,
+        summe: { name: 'Gesamt', cent: eur(S.kz.cent), qty: zahl(S.kz.qty), kart: pct(S.kz.kartenAnteil), sto: eur(S.kz.stornoCent) } }) + '</div>';
+  }
+  function standortDetail(r) {
+    var ds = S.ds, idx = S.idx, perG = new Float64Array(ds.grpNames.length), perW = new Float64Array(7), wd = [{}, {}, {}, {}, {}, {}, {}], zk = new Float64Array(3), basis = S.f.basis === 'buchung' ? ds.buch : ds.day;
+    for (var k = 0; k < idx.length; k++) {
+      var i = idx[k]; if (ds.st[i] !== r.i) continue;
+      perG[ds.grp[i]] += ds.cent[i]; var w = K.wochentag(basis[i]); perW[w] += ds.cent[i]; wd[w][basis[i]] = 1; zk[ds.zk[i]] += ds.cent[i];
+    }
+    var g = Array.prototype.map.call(perG, function (v, i) { return { name: ds.grpNames[i], v: v }; }).filter(function (x) { return x.v > 0; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 8);
+    var wt = Array.prototype.map.call(perW, function (v, i) { var n = Object.keys(wd[i]).length; return { name: K.WOCHENTAGE[i], v: n ? v / n : 0, text: n ? eur(v / n) + ' (Ø, ' + n + ' Tage)' : '–' }; });
+    var z = [{ name: 'Bar', v: zk[0] }, { name: 'Karte', v: zk[1] }, { name: 'Sonstige', v: zk[2] }].filter(function (x) { return x.v !== 0; });
+    return '<div class="minis"><div><h3>Top Produktgruppen</h3>' + balkenListe(g, eur) + '</div><div><h3>Ø Umsatz je Wochentag</h3>' + balkenListe(wt, eur) + '</div><div><h3>Zahlung</h3>' + balkenListe(z.map(function (x) { return { name: x.name, v: x.v, text: eur(x.v) + ' · ' + pct(r.cent ? x.v / r.cent : 0) }; }), eur) + (ds.stRaw[r.i].length > 1 ? '<p class="muted" style="margin-top:8px;font-size:13px">Zusammengefasst aus: ' + esc(ds.stRaw[r.i].join(', ')) + '</p>' : '') + '</div></div>';
+  }
+
+  /* ----- Produkte (Gruppe → Bezeichnung → Variante) ----- */
+  function rProdukte() {
+    var ds = S.ds, nv = ds.varLabel.length, cent = new Float64Array(nv), qty = new Float64Array(nv), pos = new Float64Array(nv), sto = new Float64Array(nv), i, k, stAi = ds.artNames.indexOf((ds.cfg.storno && ds.cfg.storno.art) || 'Fahrausweise');
+    for (k = 0; k < S.idx.length; k++) { i = S.idx[k]; var v = ds.rVar[i]; cent[v] += ds.cent[i]; qty[v] += ds.qty[i]; pos[v]++; if (ds.qty[i] < 0 && ds.art[i] === stAi) sto[v] += ds.qty[i]; }
+    var groups = {}, q = S.prodQ.toLowerCase().trim(), mx = 0;
+    for (var v2 = 0; v2 < nv; v2++) {
+      if (!pos[v2]) continue;
+      var p = ds.varProd[v2];
+      var gi = grpOfProd(p);
+      if (q && ds.varLabel[v2].toLowerCase().indexOf(q) < 0 && ds.grpNames[gi].toLowerCase().indexOf(q) < 0) continue;
+      var G = groups[gi] || (groups[gi] = { i: gi, cent: 0, qty: 0, sto: 0, prods: {} });
+      var P = G.prods[p] || (G.prods[p] = { i: p, cent: 0, qty: 0, sto: 0, vars: [] });
+      G.cent += cent[v2]; G.qty += qty[v2]; G.sto += sto[v2]; P.cent += cent[v2]; P.qty += qty[v2]; P.sto += sto[v2]; P.vars.push({ i: v2, cent: cent[v2], qty: qty[v2], sto: sto[v2] });
+    }
+    var gl = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return b.cent - a.cent; });
+    gl.forEach(function (G) { mx = Math.max(mx, Math.abs(G.cent)); });
+    var total = S.kz.cent, rowsHtml = '', csv = [];
+    function zeile(cls, offenKey, name, cent2, qty2, sto2, farbe, hat) {
+      return '<tr class="' + cls + (hat ? ' click' : '') + '"' + (hat ? ' data-open="' + offenKey + '"' : '') + '><td>' + (hat ? '<span class="tw">' + (S.offen[offenKey] ? '▾' : '▸') + '</span>' : '<span class="tw"></span>') + esc(name) + '</td><td class="num">' + eur(cent2) + '</td><td class="num">' + bar(cent2, mx, farbe) + (total ? pct(cent2 / total) : '') + '</td><td class="num">' + zahl(qty2) + '</td><td class="num">' + (qty2 ? eur(cent2 / qty2) : '–') + '</td><td class="num">' + (sto2 ? zahl(-sto2) : '–') + '</td></tr>';
+    }
+    gl.forEach(function (G) {
+      var gk = 'g' + G.i, pl = Object.keys(G.prods).map(function (k) { return G.prods[k]; }).sort(function (a, b) { return b.cent - a.cent; });
+      rowsHtml += zeile('', gk, ds.grpNames[G.i], G.cent, G.qty, G.sto, ds.artColors[ds.grpArt[G.i]], true); csv.push([ds.grpNames[G.i], '', '', csvZahl(G.cent / 100, 2), G.qty]);
+      pl.forEach(function (P) {
+        var pk = 'p' + P.i;
+        if (S.offen[gk]) rowsHtml += zeile('l1', pk, ds.prodNames[P.i], P.cent, P.qty, P.sto, ds.artColors[ds.grpArt[G.i]], P.vars.length > 1 || P.vars[0] && ds.varId[P.vars[0].i]);
+        P.vars.sort(function (a, b) { return b.cent - a.cent; }).forEach(function (V) {
+          csv.push([ds.grpNames[G.i], ds.prodNames[P.i], ds.varId[V.i] || '', csvZahl(V.cent / 100, 2), V.qty]);
+          if (S.offen[gk] && S.offen[pk]) rowsHtml += zeile('l2', 'v' + V.i, (ds.varId[V.i] ? ds.varId[V.i] : '(ohne ID)'), V.cent, V.qty, V.sto, ds.artColors[ds.grpArt[G.i]], false);
+        });
+      });
+    });
+    exportRegistrieren('pr', 'produkte', ['Produktgruppe', 'Produktbezeichnung', ds.B.dateien.some(function (d) { return d.produktIdVorhanden; }) ? 'Produkt-ID' : 'Preis-Ident', 'Umsatz (€)', 'Stück'], csv);
+    var idHinweis = ds.B.dateien.some(function (d) { return d.produktIdVorhanden; }) ? '' : '<div class="note info">Die Datei enthält keine Spalte „Produkt-ID“. Als dritte Ebene wird die „Preis Ident“ verwendet. Sobald eine Datei mit Produkt-ID geladen wird, nutzt das Dashboard diese.</div>';
+    // Tarifbereich
+    var perSt = new Float64Array(ds.stufeNames.length); for (k = 0; k < S.idx.length; k++) perSt[ds.rStufe[S.idx[k]]] += ds.cent[S.idx[k]];
+    var stufen = Array.prototype.map.call(perSt, function (v, i) { return { name: ds.stufeNames[i], v: v }; }).filter(function (x) { return x.v !== 0; }).sort(function (a, b) { return b.v - a.v; });
+    exportRegistrieren('pr-st', 'tarifbereiche', ['Preisstufe', 'Umsatz (€)'], stufen.map(function (x) { return [x.name, csvZahl(x.v / 100, 2)]; }));
+    return '<div class="card">' + kopf('Produkte: Gruppe → Bezeichnung → Produkt-ID', { csv: 'pr', extra: '<input type="search" id="prod-q" placeholder="Suchen …" value="' + esc(S.prodQ) + '" aria-label="Produkte suchen" style="min-height:30px;border:1px solid var(--line-strong);padding:2px 8px">' }) + idHinweis +
+      '<div class="tablewrap"><table class="t" id="tb-pr"><thead><tr><th>Produkt</th><th class="num">Umsatz</th><th class="num">Anteil</th><th class="num">Stück</th><th class="num">Ø Preis</th><th class="num">Storno (Stück)</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div><p class="muted" style="font-size:13px">Zeilen anklicken zum Aufklappen.</p></div>' +
+      '<div class="card" style="margin-top:12px">' + kopf('Umsatz nach Preisstufe / Tarifbereich', { csv: 'pr-st' }) + balkenListe(stufen, eur) + '</div>';
+  }
+  function grpOfProd(p) { var ds = S.ds; if (!ds._pg) { ds._pg = new Int32Array(ds.prodNames.length).fill(-1); for (var i = 0; i < ds.n; i++) { var pp = ds.prod[i]; if (ds._pg[pp] < 0) ds._pg[pp] = ds.grp[i]; } } return ds._pg[p] < 0 ? 0 : ds._pg[p]; }
+
+  /* ----- Zahlung ----- */
+  function rZahlung() {
+    var ds = S.ds, idx = S.idx, zk = new Float64Array(3), zq = new Float64Array(3), kt = new Float64Array(ds.kartenNames.length), kg = new Float64Array(ds.kgNames.length), ns = ds.stNames.length, sc = new Float64Array(ns), sk = new Float64Array(ns), k;
+    for (k = 0; k < idx.length; k++) { var i = idx[k]; zk[ds.zk[i]] += ds.cent[i]; zq[ds.zk[i]]++; if (ds.zk[i] === 1) { kt[ds.rKarte[i]] += ds.cent[i]; kg[ds.kg[i]] += ds.cent[i]; } sc[ds.st[i]] += ds.cent[i]; if (ds.zk[i] === 1) sk[ds.st[i]] += ds.cent[i]; }
+    var tot = S.kz.cent;
+    var zItems = [0, 1, 2].filter(function (i) { return zq[i] > 0; }).map(function (i) { return { name: ds.zkNames[i], v: zk[i], text: eur(zk[i]) + ' · ' + pct(tot ? zk[i] / tot : 0) + ' · ' + zahl(zq[i]) + ' Pos.' }; });
+    var kItems = Array.prototype.map.call(kt, function (v, i) { return { name: ds.kartenNames[i], v: v }; }).filter(function (x) { return x.v !== 0; }).sort(function (a, b) { return b.v - a.v; });
+    var gItems = ds.kgNames.length > 1 ? Array.prototype.map.call(kg, function (v, i) { return { name: ds.kgNames[i], v: v }; }).filter(function (x) { return x.v !== 0 && x.name !== 'ohne Karte'; }).sort(function (a, b) { return b.v - a.v; }) : [];
+    var sItems = []; for (k = 0; k < ns; k++) if (sc[k] > 0) sItems.push({ name: ds.stNames[k], v: sk[k] / sc[k], text: pct(sk[k] / sc[k]) + ' (' + eur(sk[k]) + ')' });
+    sItems.sort(function (a, b) { return b.v - a.v; });
+    exportRegistrieren('za-st', 'kartenanteil-je-standort', ['Standort', 'Kartenanteil (%)'], sItems.map(function (x) { return [x.name, csvZahl(x.v * 100, 1)]; }));
+    exportRegistrieren('za-kt', 'kartentypen', ['Kartentyp', 'Umsatz (€)'], kItems.map(function (x) { return [x.name, csvZahl(x.v / 100, 2)]; }));
+    // Verlauf Kartenanteil
+    var span = S.f.bis - S.f.von + 1, unit = span <= 120 ? 'woche' : 'monat', zb = zeitBuckets(unit), nb = zb.starts.length, car = new Float64Array(nb), alle = new Float64Array(nb), basis = S.f.basis === 'buchung' ? ds.buch : ds.day;
+    var d2b = {}; zb.starts.forEach(function (s, bi) { d2b[s] = bi; });
+    function startOf(d) { if (unit === 'woche') return d - K.wochentag(d); var o = K.datumVon(d); return Math.round(Date.UTC(o.y, o.m, 1) / 86400000); }
+    for (k = 0; k < idx.length; k++) { var r = idx[k], bi = d2b[startOf(basis[r])]; if (bi === undefined) continue; alle[bi] += ds.cent[r]; if (ds.zk[r] === 1) car[bi] += ds.cent[r]; }
+    var linie = svgLinien({ id: 'svg-za', labels: zb.labels, serien: [{ name: 'Kartenanteil am Umsatz', farbe: '#1467A8', werte: Array.prototype.map.call(alle, function (a, j) { return a ? car[j] / a * 100 : null; }) }], fmt: function (v) { return nf1.format(v) + ' %'; }, achseFmt: function (v) { return nf0.format(v) + ' %'; }, titel: 'Kartenanteil im Zeitverlauf', sub: zeitraumText(), datei: 'kartenanteil-verlauf', h: 240 });
+    return '<div class="grid2"><div class="card">' + kopf('Bar und Karte') + balkenListe(zItems, eur) + '</div><div class="card">' + kopf('Kartentypen (Umsatz)', { csv: 'za-kt' }) + balkenListe(kItems, eur) + (gItems.length ? '<h3>Nach Kartengruppe</h3>' + balkenListe(gItems, eur) : '') + '</div></div>' +
+      '<div class="card" style="margin-top:12px">' + kopf('Kartenanteil im Zeitverlauf', { png: 'svg-za' }) + linie + '</div>' +
+      '<div class="card" style="margin-top:12px">' + kopf('Kartenanteil je Standort', { csv: 'za-st' }) + balkenListe(sItems, pct) + '</div>';
+  }
+
+  /* ----- Zeit & Jahre ----- */
+  function rZeit() {
+    var ds = S.ds, idx = S.idx, basis = S.f.basis === 'buchung' ? ds.buch : ds.day, von = S.f.von, bis = S.f.bis, span = bis - von + 1, h = '';
+    // Heatmap
+    var w0 = von - K.wochentag(von), nw = Math.floor((bis - w0) / 7) + 1;
+    if (span <= 420) {
+      var tag = new Float64Array(span), has = new Uint8Array(span), k, mx = 0;
+      for (k = 0; k < idx.length; k++) { var dd = basis[idx[k]] - von; tag[dd] += ds.cent[idx[k]]; has[dd] = 1; }
+      var zellen = [], labels = [];
+      for (var d = von; d <= bis; d++) { var w = Math.floor((d - w0) / 7), v = tag[d - von]; if (v > mx) mx = v; zellen.push([K.wochentag(d), w, has[d - von] ? v : null, K.WT_KURZ[K.wochentag(d)] + ' ' + K.fmtDatum(d) + ': ' + (has[d - von] ? eur(v) : 'keine Verkäufe')]); }
+      for (var c = 0; c < nw; c++) { var ws = w0 + c * 7, o = K.datumVon(ws), wk = K.isoWoche(ws).woche; labels.push(c % 2 === 0 ? 'KW' + wk : ''); }
+      h += '<div class="card">' + kopf('Umsatz je Tag (Wochentag × Kalenderwoche)', { png: 'svg-heat' }) + '<div style="overflow-x:auto">' + svgHeat({ id: 'svg-heat', spalten: nw, zellen: zellen, spaltenLabel: labels, max: mx, titel: 'Umsatz je Tag', sub: zeitraumText(), datei: 'heatmap' }) + '</div><p class="muted" style="font-size:13px">Dunkler = höherer Umsatz. Graue Felder: keine Verkäufe an diesem Tag.</p></div>';
+    } else h += '<div class="note info">Die Tages-Heatmap wird bei Zeiträumen bis ca. 14 Monate gezeigt. Zeitraum oben eingrenzen (z. B. „Quartal“).</div>';
+    // Wochentagsprofil
+    var perW = new Float64Array(7), dsets = [{}, {}, {}, {}, {}, {}, {}];
+    for (var j = 0; j < idx.length; j++) { var wd = K.wochentag(basis[idx[j]]); perW[wd] += ds.cent[idx[j]]; dsets[wd][basis[idx[j]]] = 1; }
+    var wt = Array.prototype.map.call(perW, function (v, i) { var n = Object.keys(dsets[i]).length; return { name: K.WOCHENTAGE[i], v: n ? v / n : 0, text: n ? eur(v / n) + ' (Ø aus ' + n + ' Tagen)' : '–' }; });
+    h += '<div class="card" style="margin-top:12px">' + kopf('Ø Umsatz je Wochentag') + balkenListe(wt, eur) + '</div>';
+    // Jahresvergleich
+    var dims = K.dimensionen(ds, basis), jahrDim = dims.byId.jahr, jahre = K.datumVon(ds.dayMax).y - K.datumVon(ds.dayMin).y + 1;
+    if (jahre > 1) {
+      var pv = K.pivot(ds, idx, dims.byId.monatnr, jahrDim, 'umsatz');
+      var serien = pv.spalten.map(function (c, ci) { return { name: c.label, farbe: PALETTE[ci % PALETTE.length], werte: pv.zeilen.map(function (r) { return r.werte[c.key] || null; }) }; });
+      var lbl = pv.zeilen.map(function (r) { return K.MO_KURZ[r.key]; });
+      exportRegistrieren('ze-jahr', 'jahresvergleich-monatsumsatz', ['Monat'].concat(pv.spalten.map(function (c) { return c.label + ' (€)'; })), pv.zeilen.map(function (r) { return [r.label].concat(pv.spalten.map(function (c) { return csvZahl(r.werte[c.key] / 100, 2); })); }));
+      h += '<div class="card" style="margin-top:12px">' + kopf('Jahresvergleich: Monatsumsatz', { csv: 'ze-jahr', png: 'svg-jahr' }) + svgLinien({ id: 'svg-jahr', labels: lbl, serien: serien, fmt: eur, titel: 'Jahresvergleich Monatsumsatz', sub: zeitraumText(), datei: 'jahresvergleich', h: 280 }) + '</div>';
+    }
+    // Monatstabelle mit Vergleichen
+    var pm = K.pivot(ds, idx, dims.byId.monat, null, 'umsatz'), pst = K.pivot(ds, idx, dims.byId.monat, null, 'stueck'), mt = [], byKey = {};
+    pm.zeilen.forEach(function (r, i) { byKey[r.key] = r.summe; });
+    pm.zeilen.forEach(function (r, i) { mt.push({ label: r.label, key: r.key, cent: r.summe, qty: pst.zeilen[i].summe, vm: i > 0 && pm.zeilen[i - 1].key === r.key - 1 ? pm.zeilen[i - 1].summe : null, vj: byKey[r.key - 12] != null ? byKey[r.key - 12] : null }); });
+    exportRegistrieren('ze-mon', 'monatsuebersicht', ['Monat', 'Umsatz (€)', 'Stück', 'Vormonat (%)', 'Vorjahresmonat (%)'], mt.map(function (m) { return [m.label, csvZahl(m.cent / 100, 2), m.qty, m.vm ? csvZahl((m.cent / m.vm - 1) * 100, 1) : '', m.vj ? csvZahl((m.cent / m.vj - 1) * 100, 1) : '']; }));
+    function dl(a, b) { return b ? (a / b - 1 >= 0 ? '+' : '−') + nf1.format(Math.abs(a / b - 1) * 100) + ' %' : '–'; }
+    h += '<div class="card" style="margin-top:12px">' + kopf('Monatsübersicht', { csv: 'ze-mon' }) + '<div class="tablewrap"><table class="t"><thead><tr><th>Monat</th><th class="num">Umsatz</th><th class="num">Stück</th><th class="num">ggü. Vormonat</th><th class="num">ggü. Vorjahresmonat</th></tr></thead><tbody>' +
+      mt.map(function (m) { return '<tr><td>' + esc(m.label) + '</td><td class="num">' + eur(m.cent) + '</td><td class="num">' + zahl(m.qty) + '</td><td class="num">' + dl(m.cent, m.vm) + '</td><td class="num">' + dl(m.cent, m.vj) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      (mt.length && (K.datumVon(S.f.von).d !== 1 || S.f.bis !== monatsEnde(S.f.bis)) ? '<p class="muted" style="font-size:13px">Hinweis: Angebrochene Monate am Rand des Zeitraums sind nicht mit vollen Monaten vergleichbar.</p>' : '') + '</div>';
+    return h;
+  }
+  function monatsEnde(d) { var o = K.datumVon(d); return Math.round(Date.UTC(o.y, o.m + 1, 1) / 86400000) - 1; }
+
+  /* ----- Prüfung ----- */
+  function rPruefung() {
+    S.findings = K.pruefen(S.ds);
+    var f = S.findings, nm = { warn: 'Warnung', info: 'Hinweis', ok: 'In Ordnung' };
+    return '<div class="card">' + kopf('Prüfung der Daten') + '<p class="muted">Gilt für alle geladenen Dateien, unabhängig von den Filtern. Warnungen sollten vor einer Weitergabe der Zahlen geklärt werden.</p>' +
+      f.map(function (x) { return '<div class="finding ' + x.stufe + '"><b>' + esc(nm[x.stufe]) + ': ' + esc(x.titel) + '</b><div>' + esc(x.text) + '</div>' + (x.details.length ? '<ul>' + x.details.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' : '') + '</div>'; }).join('') + '</div>';
+  }
+
+  /* ----- Rohdaten ----- */
+  function rDaten() {
+    var ds = S.ds, idx = S.idx, q = S.datenQ.toLowerCase().trim(), out = [], basis = S.f.basis === 'buchung' ? ds.buch : ds.day;
+    for (var k = 0; k < idx.length && out.length < 400; k++) {
+      var i = idx[k];
+      if (q) { var hay = (ds.stNames[ds.st[i]] + ' ' + ds.varLabel[ds.rVar[i]] + ' ' + ds.stufeNames[ds.rStufe[i]]).toLowerCase(); if (hay.indexOf(q) < 0) continue; }
+      out.push(i);
+    }
+    var kopfC = ['Datum', 'Standort', 'Produkt', 'Preisstufe', 'Anzahl', 'Betrag', 'Zahlung', 'Kartentyp', 'Buchungsdatum'];
+    exportRegistrieren('da', 'rohdaten-gefiltert', kopfC.concat(['Produkt-ID / Preis-Ident']), function () { var r = []; for (var k2 = 0; k2 < idx.length && r.length < 1000000; k2++) { var i2 = idx[k2]; r.push([K.fmtDatum(ds.day[i2]), ds.stNames[ds.st[i2]], ds.prodNames[ds.prod[i2]], ds.stufeNames[ds.rStufe[i2]], ds.qty[i2], csvZahl(ds.cent[i2] / 100, 2), ds.zkNames[ds.zk[i2]], ds.kartenNames[ds.rKarte[i2]], K.fmtDatum(ds.buch[i2]), ds.varId[ds.rVar[i2]] || '']); } return r; });
+    return '<div class="card">' + kopf('Einzelne Buchungszeilen', { csv: 'da', extra: '<input type="search" id="daten-q" placeholder="Standort / Produkt suchen …" value="' + esc(S.datenQ) + '" aria-label="Zeilen suchen" style="min-height:30px;border:1px solid var(--line-strong);padding:2px 8px">' }) +
+      '<p class="muted" style="font-size:14px">' + zahl(idx.length) + ' Zeilen im Filter. Gezeigt werden die ersten ' + out.length + (q ? ' Treffer' : '') + '; der CSV-Export enthält alle gefilterten Zeilen.</p><div class="tablewrap"><table class="t"><thead><tr>' + kopfC.map(function (c, i) { return '<th class="' + (i === 4 || i === 5 ? 'num' : '') + '">' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      out.map(function (i) { return '<tr><td>' + K.fmtDatum(ds.day[i]) + '</td><td>' + esc(ds.stNames[ds.st[i]]) + '</td><td>' + esc(ds.varLabel[ds.rVar[i]]) + '</td><td>' + esc(ds.stufeNames[ds.rStufe[i]]) + '</td><td class="num">' + ds.qty[i] + '</td><td class="num">' + eur(ds.cent[i]) + '</td><td>' + esc(ds.zkNames[ds.zk[i]]) + '</td><td>' + esc(ds.kartenNames[ds.rKarte[i]]) + '</td><td>' + K.fmtDatum(ds.buch[i]) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  }
+
+  /* ======================= Einstellungen ======================= */
+  var einstSpeichern = debounce(function () { configSichern(); }, 200);
+  function neuAnwenden(zeigeFilter) {
+    S.ds = K.anwenden(S.B, S.cfg); S.findings = null;
+    var ds = S.ds, alt = S.sel;
+    S.sel = { st: ones(ds.stNames.length), sart: ones(ds.sartNames.length), art: ones(ds.artNames.length), grp: ones(ds.grpNames.length), zk: ones(3), kg: ones(ds.kgNames.length), file: ones(S.B.dateien.length) }; S.varSet = {};
+    baueFilter(); zeigeDateien(); aktualisieren();
+  }
+  function dlgOeffnen() {
+    $('dlg-body').innerHTML = '<div class="dlg-tabs" id="dlg-tabs">' + [['standorte', 'Standorte'], ['produkte', 'Produktgruppen'], ['karten', 'Karten & Regeln'], ['spalten', 'Spaltennamen'], ['sichern', 'Sichern & Teilen']].map(function (t) { return '<button type="button" data-st="' + t[0] + '" aria-selected="' + (t[0] === S.set.tab) + '">' + t[1] + '</button>'; }).join('') + '</div><div id="dlg-inhalt"></div>';
+    dlgTab(S.set.tab);
+    var d = $('dlg'); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+  }
+  function dlgTab(t) {
+    S.set.tab = t;
+    document.querySelectorAll('#dlg-tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.st === t)); });
+    var h = '', cfg = S.cfg, ds = S.ds;
+    var keinDaten = '<div class="note info">Erst eine Datei laden – dann erscheinen hier die Standorte und Produkte aus den Daten.</div>';
+    if (t === 'standorte') {
+      if (!S.B || !S.B.n) h = keinDaten;
+      else {
+        var cnt = {}, raws = S.B.stD.list, arten = cfg.standortArten.slice(), r;
+        for (var i = 0; i < S.B.n; i++) { var key = S.B.cols.rSt.a[i]; cnt[key] = (cnt[key] || 0) + 1; }
+        h = '<p>Die Standortnamen im Export sind oft abgeschnitten oder uneinheitlich. Hier lassen sich lesbare Namen vergeben. <b>Gleicher Anzeigename = die Standorte werden zusammengefasst.</b></p><div class="tablewrap"><table class="t"><thead><tr><th>Name in der Datei</th><th class="num">Zeilen</th><th>Anzeigename</th><th>Art</th></tr></thead><tbody>' +
+          raws.map(function (raw, i) {
+            var c = cfg.standorte[K.norm(raw)] || {};
+            var anz = c.name || K.schoen(raw, cfg), art = c.art || (ds.stArts[ds.stNames.indexOf(anz)] || 'Verkaufsstelle');
+            return '<tr><td>' + esc(raw) + '</td><td class="num">' + zahl(cnt[i] || 0) + '</td><td><input type="text" data-sn="' + esc(K.norm(raw)) + '" value="' + esc(anz) + '"></td><td><select data-sa="' + esc(K.norm(raw)) + '">' + arten.map(function (a) { return '<option' + (a === art ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('') + '</select></td></tr>';
+          }).join('') + '</tbody></table></div>';
+      }
+    } else if (t === 'produkte') {
+      var arts = (cfg.arten || []).map(function (a) { return a.id; });
+      h = '<p>Regeln von oben nach unten: Die <b>erste passende</b> Regel gilt. „Muster“ ist ein Suchbegriff (regulärer Ausdruck, Groß-/Kleinschreibung egal), z. B. <code>^4-Fahrten</code> für alles, was mit „4-Fahrten“ beginnt.</p><div class="tablewrap"><table class="t"><thead><tr><th>Muster</th><th>Produktgruppe</th><th>Produktart</th><th class="num">Treffer</th><th></th></tr></thead><tbody>' +
+        cfg.produktgruppen.map(function (g, i) {
+          var n = 0; try { var re = new RegExp(g.muster, 'i'); if (S.B) S.B.prodD.list.forEach(function (p) { if (re.test(p)) n++; }); } catch (e) { n = -1; }
+          return '<tr><td><input type="text" data-pg="' + i + ':muster" value="' + esc(g.muster) + '"></td><td><input type="text" data-pg="' + i + ':gruppe" value="' + esc(g.gruppe) + '"></td><td><select data-pg="' + i + ':art">' + arts.map(function (a) { return '<option' + (a === g.art ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('') + '</select></td><td class="num">' + (n < 0 ? 'ungültig' : n) + '</td><td style="white-space:nowrap"><button class="btn sec sm" type="button" data-pg-hoch="' + i + '" aria-label="nach oben">↑</button> <button class="btn sec sm" type="button" data-pg-runter="' + i + '" aria-label="nach unten">↓</button> <button class="btn sec sm" type="button" data-pg-weg="' + i + '" aria-label="Regel löschen">×</button></td></tr>';
+        }).join('') + '</tbody></table></div><p style="margin-top:8px"><button class="btn sec sm" type="button" id="pg-neu">+ Regel hinzufügen</button></p>' +
+        (ds && ds.prodUnbekannt.length ? '<div class="note warn"><b>' + ds.prodUnbekannt.length + ' Produkte ohne Regel</b> (erscheinen unter „Sonstige“):<ul>' + ds.prodUnbekannt.slice(0, 40).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></div>' : (ds ? '<div class="note ok">Alle Produkte in den geladenen Daten sind einer Gruppe zugeordnet.</div>' : ''));
+    } else if (t === 'karten') {
+      var kt = S.B ? S.B.karteD.list.filter(Boolean) : Object.keys(cfg.kartengruppen);
+      h = '<h3>Kartengruppen</h3><p>Welche Zahlkartentypen sollen zusammengefasst werden (z. B. Girocard und Maestro)?</p><table class="t"><thead><tr><th>Kartentyp in der Datei</th><th>Gruppe</th></tr></thead><tbody>' +
+        kt.map(function (k) { return '<tr><td>' + esc(k) + '</td><td><input type="text" data-kg="' + esc(k) + '" value="' + esc(cfg.kartengruppen[k] || k) + '"></td></tr>'; }).join('') + '</tbody></table>' +
+        '<h3>Storno</h3><p>Als Storno zählen <b>Zeilen mit negativer Anzahl</b> in der Produktart:</p><select data-storno="art" style="max-width:320px">' + cfg.arten.map(function (a) { return '<option' + (a.id === cfg.storno.art ? ' selected' : '') + '>' + esc(a.id) + '</option>'; }).join('') + '</select>' +
+        '<p class="muted" style="margin-top:6px">Die „Guthabenquittung“ (Auszahlung von Guthaben) ist eine eigene Produktart und zählt deshalb nicht als Storno.</p>' +
+        '<h3>Schwellenwerte der Prüfung</h3><table class="t"><tbody><tr><td>Buchung später als … Tage nach Verkauf auffällig</td><td style="width:120px"><input type="text" data-sw="buchungsverzugTage" value="' + esc(cfg.schwellen.buchungsverzugTage) + '"></td></tr><tr><td>Tagesumsatz-Ausreißer: Abstand in „Streuungen“ (je Wochentag)</td><td><input type="text" data-sw="ausreisserFaktor" value="' + esc(cfg.schwellen.ausreisserFaktor) + '"></td></tr><tr><td>Stornoquote ab der ein Standort auffällt (mindestens, z. B. 0,02 = 2 %)</td><td><input type="text" data-sw="stornoMinQuote" value="' + esc(cfg.schwellen.stornoMinQuote) + '"></td></tr></tbody></table>';
+    } else if (t === 'spalten') {
+      h = '<p>Falls ein Export andere Spaltenüberschriften verwendet: hier die möglichen Namen je Feld eintragen (mit Komma getrennt). Gilt für Dateien, die danach geladen werden.</p><table class="t"><thead><tr><th>Feld</th><th>Mögliche Spaltennamen</th></tr></thead><tbody>' +
+        Object.keys(K.SPALTEN_NAMEN).map(function (f) { return '<tr><td>' + esc(K.SPALTEN_NAMEN[f]) + ((['standort', 'datum', 'produkt', 'anzahl', 'betrag'].indexOf(f) >= 0) ? ' <b>*</b>' : '') + '</td><td><input type="text" data-sp="' + f + '" value="' + esc((cfg.spalten[f] || []).join(', ')) + '"></td></tr>'; }).join('') + '</tbody></table><p class="muted">* Pflichtfeld</p>';
+    } else {
+      h = '<p>Einstellungen werden <b>in diesem Browser</b> gespeichert (nicht die Verkaufsdaten). Wer dieselben Einstellungen nutzen soll, bekommt sie als Datei:</p><p><button class="btn" id="cfg-ex" type="button">Einstellungen exportieren (.json)</button> <button class="btn sec" id="cfg-im" type="button">Einstellungen laden …</button> <button class="btn sec" id="cfg-reset" type="button">Auf Standard zurücksetzen</button></p>' +
+        '<div class="note info">Dauerhaft für alle: Entwickler tragen die Standardwerte in <code>verkaufsdashboard/src/config.json</code> ein und bauen die Datei neu (siehe README). Bei einer neuen Version der Standardwerte werden lokal gespeicherte Einstellungen zurückgesetzt – vorher exportieren.</div>' +
+        '<p class="muted">Aktuell: ' + (S.eigeneConfig ? 'eigene Einstellungen aktiv' : 'Standardeinstellungen') + ' · Version ' + esc(cfg.version) + '</p>';
+    }
+    $('dlg-inhalt').innerHTML = h;
+  }
+  function einstellungGeaendert(neu) { configSichern(); if (S.B && S.B.n) neuAnwenden(); if (neu) dlgTab(S.set.tab); }
+
+  /* ======================= Ereignisse ======================= */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    function hat(sel) { return t.closest(sel); }
+    var el;
+    if ((el = hat('[data-tab]'))) { renderTab(el.dataset.tab); return; }
+    if ((el = hat('[data-gehe]'))) { renderTab(el.dataset.gehe); return; }
+    if ((el = hat('[data-datei-weg]'))) { var ix = +el.dataset.dateiWeg, nm = S.B.dateien[ix].name; if (confirm('Datei „' + nm + '“ aus der Auswertung entfernen?')) { K.dateiEntfernen(S.B, ix); if (!S.B.n) { S.B = null; S.ds = null; $('app').classList.add('hidden'); $('start').classList.remove('hidden'); $('btn-add').classList.add('hidden'); ladeStatus(''); } else starteAuswertung(); } return; }
+    if ((el = hat('[data-csv]'))) { exportCSV(el.dataset.csv); return; }
+    if ((el = hat('[data-png]'))) { exportPNG(el.dataset.png); return; }
+    if ((el = hat('[data-zeit]'))) { S.zeit = el.dataset.zeit; S.dirty.uebersicht = true; renderTab('uebersicht'); return; }
+    if ((el = hat('th[data-sort]'))) { var tb = el.closest('table').dataset.tid, cur = S.sort[tb] || {}, k = el.dataset.sort; S.sort[tb] = { k: k, dir: cur.k === k ? -cur.dir : (k === 'name' || k === 'art' ? 1 : -1) }; S.dirty[S.tab] = true; renderTab(S.tab); return; }
+    if ((el = hat('tr[data-rk]'))) { var rk = el.dataset.rk; S.offen[rk] = !S.offen[rk]; S.dirty[S.tab] = true; renderTab(S.tab); return; }
+    if ((el = hat('tr[data-open]'))) { var ok = el.dataset.open; S.offen[ok] = !S.offen[ok]; S.dirty.produkte = true; renderTab('produkte'); return; }
+    if ((el = hat('[data-datei-weg]'))) return;
+    if (hat('#f-reset')) { S.f.von = S.ds.dayMin; S.f.bis = S.ds.dayMax; S.f.basis = 'verkauf'; Object.keys(S.sel).forEach(function (k) { S.sel[k].fill(1); }); S.varSet = {}; syncFilterUI(); varListe(); aktualisieren(); return; }
+    if ((el = hat('#f-basis [data-b]'))) { S.f.basis = el.dataset.b; if (S.f.basis === 'buchung' && S.f.bis === S.ds.dayMax) S.f.bis = S.ds.buchMax; else if (S.f.basis === 'verkauf' && S.f.bis > S.ds.dayMax) S.f.bis = S.ds.dayMax; syncFilterUI(); aktualisieren(); return; }
+    if ((el = hat('[data-st-art]'))) { e.preventDefault(); var pa = el.dataset.stArt.split(':'), on = pa[1] === '1'; S.ds.stNames.forEach(function (n, i) { if (S.ds.stSart[i] === +pa[0]) S.sel.st[i] = on ? 1 : 0; }); syncFilterUI(); aktualisieren(); return; }
+    if ((el = hat('[data-grp-all]'))) { e.preventDefault(); S.sel.grp.fill(+el.dataset.grpAll); syncFilterUI(); aktualisieren(); return; }
+    if (hat('[data-var-leer]')) { e.preventDefault(); S.varSet = {}; varListe(); aktualisieren(); return; }
+    if (hat('#btn-settings')) { dlgOeffnen(); return; }
+    if (hat('#dlg-zu')) { $('dlg').close ? $('dlg').close() : $('dlg').removeAttribute('open'); return; }
+    if ((el = hat('#dlg-tabs [data-st]'))) { dlgTab(el.dataset.st); return; }
+    if (hat('#btn-print')) { if (S.ds) { TABS.forEach(function (tb) { if (S.dirty[tb.id]) renderTab(tb.id); }); renderTab(S.tab); } window.print(); return; }
+    if (hat('#btn-add')) { $('datei').click(); return; }
+    if (hat('#btn-demo')) { demoLaden(); return; }
+    if (hat('#pg-neu')) { S.cfg.produktgruppen.push({ muster: '', gruppe: 'Neue Gruppe', art: S.cfg.arten[0].id }); einstellungGeaendert(true); return; }
+    if ((el = hat('[data-pg-weg]'))) { S.cfg.produktgruppen.splice(+el.dataset.pgWeg, 1); einstellungGeaendert(true); return; }
+    if ((el = hat('[data-pg-hoch]'))) { var a = +el.dataset.pgHoch; if (a > 0) { var x = S.cfg.produktgruppen; x.splice(a - 1, 0, x.splice(a, 1)[0]); einstellungGeaendert(true); } return; }
+    if ((el = hat('[data-pg-runter]'))) { var b = +el.dataset.pgRunter, y = S.cfg.produktgruppen; if (b < y.length - 1) { y.splice(b + 1, 0, y.splice(b, 1)[0]); einstellungGeaendert(true); } return; }
+    if (hat('#cfg-ex')) { herunterladen('verkaufsdashboard-einstellungen.json', new Blob([JSON.stringify(S.cfg, null, 2)], { type: 'application/json' })); return; }
+    if (hat('#cfg-im')) { $('cfg-datei').click(); return; }
+    if (hat('#cfg-reset')) { if (confirm('Alle eigenen Einstellungen verwerfen und die Standardwerte verwenden?')) { lsDel(LS_KEY); S.cfg = clone(DEFAULT_CFG); S.eigeneConfig = false; einstellungGeaendert(true); } return; }
+    // Popover schließen bei Klick außerhalb
+    if (!hat('details.pop')) document.querySelectorAll('details.pop[open]').forEach(function (d) { d.removeAttribute('open'); });
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target, v;
+    if (t.id === 'datei') { dateienLaden(t.files).then(function () { t.value = ''; }); return; }
+    if (t.id === 'cfg-datei') {
+      var rd = new FileReader(); rd.onload = function () { try { var o = JSON.parse(rd.result); if (!o || !o.produktgruppen || !o.spalten) throw new Error('Das ist keine Einstellungsdatei.'); S.cfg = o; configSichern(); if (S.B && S.B.n) neuAnwenden(); dlgTab(S.set.tab); alert('Einstellungen geladen.'); } catch (er) { alert('Einstellungen konnten nicht geladen werden: ' + er.message); } t.value = ''; }; rd.readAsText(t.files[0]); return;
+    }
+    if (t.id === 'f-von' || t.id === 'f-bis') { var dv = K.tagVon(t.value); if (!isNaN(dv)) { if (t.id === 'f-von') S.f.von = Math.min(dv, S.f.bis); else S.f.bis = Math.max(dv, S.f.von); syncFilterUI(); aktualisieren(); } return; }
+    if (t.id === 'f-quick') { if (t.value) { var p = t.value.split(':'); S.f.von = Math.max(+p[0], S.ds.dayMin); S.f.bis = Math.min(+p[1], S.f.basis === 'buchung' ? S.ds.buchMax : S.ds.dayMax); t.value = ''; syncFilterUI(); aktualisieren(); } return; }
+    if (t.dataset.fk) { var k = t.dataset.fk, i = +t.value; if (k === 'var') { if (t.checked) S.varSet[i] = 1; else delete S.varSet[i]; } else S.sel[k][i] = t.checked ? 1 : 0; aktualisieren(); return; }
+    if (t.id === 'pv-z') { S.pv.z = t.value; S.dirty.pivot = true; renderTab('pivot'); return; }
+    if (t.id === 'pv-s') { S.pv.s = t.value; S.dirty.pivot = true; renderTab('pivot'); return; }
+    if (t.id === 'pv-m') { S.pv.m = t.value; S.dirty.pivot = true; renderTab('pivot'); return; }
+    if (t.id === 'pv-t') { S.pv.typ = t.value; S.dirty.pivot = true; renderTab('pivot'); return; }
+    if (t.id === 'pv-n') { S.pv.top = +t.value; S.dirty.pivot = true; renderTab('pivot'); return; }
+    // Einstellungen
+    if (t.dataset.sn !== undefined || t.dataset.sa !== undefined) {
+      var key = t.dataset.sn !== undefined ? t.dataset.sn : t.dataset.sa, c = S.cfg.standorte[key] || (S.cfg.standorte[key] = {}), row = t.closest('tr');
+      c.name = row.querySelector('[data-sn]').value.trim(); c.art = row.querySelector('[data-sa]').value; if (!c.name) delete S.cfg.standorte[key];
+      einstellungGeaendert(false); return;
+    }
+    if (t.dataset.pg) { var pp = t.dataset.pg.split(':'); S.cfg.produktgruppen[+pp[0]][pp[1]] = t.value; einstellungGeaendert(pp[1] === 'muster'); return; }
+    if (t.dataset.kg) { if (t.value.trim()) S.cfg.kartengruppen[t.dataset.kg] = t.value.trim(); else delete S.cfg.kartengruppen[t.dataset.kg]; einstellungGeaendert(false); return; }
+    if (t.dataset.storno) { S.cfg.storno.art = t.value; einstellungGeaendert(false); return; }
+    if (t.dataset.sw) { v = parseFloat(String(t.value).replace(',', '.')); if (!isNaN(v)) S.cfg.schwellen[t.dataset.sw] = v; einstellungGeaendert(false); return; }
+    if (t.dataset.sp) { S.cfg.spalten[t.dataset.sp] = t.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean); configSichern(); return; }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.id === 'var-q') varListe();
+    else if (t.id === 'prod-q') { S.prodQ = t.value; S.dirty.produkte = true; var pos = t.selectionStart; renderTab('produkte'); var n = $('prod-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
+    else if (t.id === 'daten-q') { S.datenQ = t.value; S.dirty.daten = true; var pos2 = t.selectionStart; renderTab('daten'); var n2 = $('daten-q'); if (n2) { n2.focus(); n2.setSelectionRange(pos2, pos2); } }
+  });
+  // Dateien ablegen
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); drop.classList.add('over'); } }); });
+  ['dragleave', 'drop'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (ev === 'dragleave' && e.relatedTarget) return; drop.classList.remove('over'); }); });
+  document.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); dateienLaden(e.dataTransfer.files); } });
+  window.addEventListener('beforeprint', function () { if (S.ds) TABS.forEach(function (tb) { if (S.dirty[tb.id]) renderTab(tb.id); }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('details.pop[open]').forEach(function (d) { d.removeAttribute('open'); }); });
+
+  // Für Tests und Entwickler: Zugriff auf den Zustand
+  window.__dash = { S: S, K: K, aktualisieren: aktualisieren, renderTab: renderTab, dateienLaden: dateienLaden, demoLaden: demoLaden };
+})();
+</script>
+</body>
+</html>

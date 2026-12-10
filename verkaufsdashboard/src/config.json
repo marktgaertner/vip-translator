@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "spalten": {
+    "geraet": ["Geräte-ID (int.)", "Geräte-ID", "Gerät", "Automat"],
+    "standort": ["Standort", "Verkaufsstelle", "Stelle"],
+    "datum": ["Datum", "Verkaufsdatum", "Verkaufstag"],
+    "produkt": ["Produkt", "Produktbezeichnung", "Artikel", "Fahrschein"],
+    "produktId": ["Produkt-ID", "ProduktID", "Produktnummer", "Artikelnummer", "Artikel-ID"],
+    "einzelpreis": ["Einzelpreis", "Preis"],
+    "preisIdent": ["Preis Ident", "Preis-ID", "Preisident"],
+    "preisstufe": ["Preisstufe - Druck", "Preisstufe", "Tarifbereich"],
+    "anzahl": ["Anzahl", "Menge", "Stück"],
+    "betrag": ["Betrag", "Umsatz", "Summe"],
+    "zahlungsart": ["Zahlungsart", "Zahlart"],
+    "kartentyp": ["Zahlkartetyp", "Zahlkartentyp", "Kartentyp"],
+    "buchung": ["Buchungsdatum", "Buchung"]
+  },
+  "grossbuchstaben": ["KDZ", "HNC", "PMSG", "MAZ", "REWE", "CIGO", "STEP", "DB", "EBE"],
+  "ersetzungen": { "VIP": "ViP" },
+  "standortArten": ["Kundenzentrum", "Serviceagentur", "Verkaufsstelle", "Sonstige"],
+  "standorte": {
+    "KDZ HAUPTBAHNHOF": { "name": "Kundenzentrum Hauptbahnhof", "art": "Kundenzentrum" },
+    "KDZ PLATZ DER EINHEI": { "name": "Kundenzentrum Platz der Einheit", "art": "Kundenzentrum" },
+    "VIP SERVICE AGENTUR": { "name": "ViP-Serviceagentur", "art": "Serviceagentur" },
+    "VERTRIEB": { "name": "Vertrieb (intern)", "art": "Sonstige" },
+    "DR ECKERT AM MOOSFEN": { "name": "Dr. Eckert Am Moosfenn", "art": "Verkaufsstelle" },
+    "DR. ECKERT AM MOOSFE": { "name": "Dr. Eckert Am Moosfenn", "art": "Verkaufsstelle" }
+  },
+  "arten": [
+    { "id": "Fahrausweise", "farbe": "#006A4D" },
+    { "id": "DB-Produkte", "farbe": "#1467A8" },
+    { "id": "Einzahlungen", "farbe": "#F39200" },
+    { "id": "Guthaben", "farbe": "#C23B3B" },
+    { "id": "Souvenirs & Sonstiges", "farbe": "#7A8A84" }
+  ],
+  "restart": "Souvenirs & Sonstiges",
+  "produktgruppen": [
+    { "muster": "^Guthaben", "gruppe": "Guthabenquittung", "art": "Guthaben" },
+    { "muster": "^ABO-Einzahlung", "gruppe": "ABO-Einzahlung", "art": "Einzahlungen" },
+    { "muster": "^EBE", "gruppe": "EBE-Einzahlung", "art": "Einzahlungen" },
+    { "muster": "^DB-Produkte", "gruppe": "DB-Produkte", "art": "DB-Produkte" },
+    { "muster": "Modell |Combino|^PIN |^Pin |^KWK|^Buch |Stadtplan|Tatra", "gruppe": "Souvenirs", "art": "Souvenirs & Sonstiges" },
+    { "muster": "Restabfallsack", "gruppe": "Restabfallsack (STEP)", "art": "Souvenirs & Sonstiges" },
+    { "muster": "^Mobilitätsticket", "gruppe": "Mobilitätsticket Brandenburg", "art": "Fahrausweise" },
+    { "muster": "^Einzelfahrausweis", "gruppe": "Einzelfahrausweis", "art": "Fahrausweise" },
+    { "muster": "Kurzstr", "gruppe": "Kurzstrecke", "art": "Fahrausweise" },
+    { "muster": "^4-Fahrten-Karte", "gruppe": "4-Fahrten-Karte", "art": "Fahrausweise" },
+    { "muster": "^24-Stunden-Karte|^Tageskarte|^Gruppentageskarte", "gruppe": "24-Stunden- und Tageskarten", "art": "Fahrausweise" },
+    { "muster": "^Anschlussfahrausweis", "gruppe": "Anschlussfahrausweis", "art": "Fahrausweise" },
+    { "muster": "^Monatskarte", "gruppe": "Monatskarte", "art": "Fahrausweise" },
+    { "muster": "^7-Tage", "gruppe": "7-Tage-Karte", "art": "Fahrausweise" },
+    { "muster": "^Jahreskarte", "gruppe": "Jahreskarte", "art": "Fahrausweise" },
+    { "muster": "^Startkarte", "gruppe": "Startkarte (Abo-Start)", "art": "Fahrausweise" },
+    { "muster": "Freizeit-Ticket|Brandenb.*Ticket|Brand\\.-Bln", "gruppe": "Freizeit- und Brandenburg-Berlin-Tickets", "art": "Fahrausweise" }
+  ],
+  "kartengruppen": { "Girocard": "Girocard", "MAESTRO": "Girocard", "Visacard": "Kreditkarte", "Mastercard": "Kreditkarte" },
+  "storno": { "art": "Fahrausweise" },
+  "schwellen": { "buchungsverzugTage": 5, "ausreisserFaktor": 5, "stornoMinQuote": 0.02 }
+}

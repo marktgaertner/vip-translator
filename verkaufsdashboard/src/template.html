@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Verkaufsauswertung</title>
+<style>
+/*@CSS*/
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <img class="logo" src="%%LOGO%%" alt="ViP Verkehrsbetrieb Potsdam">
+    <div class="topbar-title">Verkaufsauswertung</div>
+    <div class="topbar-actions">
+      <button class="tbtn hidden" id="btn-add" type="button">Datei hinzufügen</button>
+      <button class="tbtn" id="btn-settings" type="button">Einstellungen</button>
+      <button class="tbtn" id="btn-print" type="button">Drucken / PDF</button>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+  <section id="start" class="start">
+    <div>
+      <h1>Verkaufsdaten auswerten</h1>
+      <p class="muted">CSV-Datei der Fahrschein-Abrechnung hineinziehen – fertig. Die Daten bleiben auf diesem Rechner, es wird nichts hochgeladen.</p>
+      <label class="drop" id="drop" for="datei">
+        <b>CSV-Datei(en) hier ablegen oder klicken</b>
+        <div class="sub">Mehrere Dateien (z. B. ein Jahr je Datei) können gemeinsam ausgewertet werden.</div>
+      </label>
+      <div id="ladestatus"></div>
+      <p style="margin-top:12px"><button class="btn sec" id="btn-demo" type="button">Mit erfundenen Beispieldaten ausprobieren</button></p>
+    </div>
+    <div class="card">
+      <h2>So funktioniert es</h2>
+      <ol class="steps" style="margin-top:10px">
+        <li><b>Datei laden.</b> Zeichensatz, Trennzeichen und deutsches Zahlenformat erkennt das Dashboard selbst. Auch sehr große Dateien (mehrere Hunderttausend Zeilen) werden blockweise gelesen.</li>
+        <li><b>Prüfbericht ansehen.</b> Die Summenzeile der Datei wird mit der Summe der Zeilen abgeglichen; Auffälligkeiten stehen im Tab „Prüfung“.</li>
+        <li><b>Auswählen und auswerten.</b> Filter oben, Tabs für Standorte, Produkte, Zahlung und Zeit. Im Tab „Freie Auswertung“ legt man selbst fest, was in Zeilen und Spalten stehen soll.</li>
+        <li><b>Exportieren.</b> Tabellen als CSV (Excel-tauglich), Diagramme als PNG, ganze Berichte über „Drucken / PDF“.</li>
+      </ol>
+      <h3>Erwartete Spalten</h3>
+      <p class="muted" style="font-size:14px">Standort, Datum, Produkt, Anzahl, Betrag (Pflicht). Optional: Geräte-ID, Produkt-ID, Einzelpreis, Preis Ident, Preisstufe, Zahlungsart, Zahlkartentyp, Buchungsdatum. Andere Spaltennamen lassen sich in den Einstellungen zuordnen.</p>
+    </div>
+  </section>
+
+  <div id="app" class="hidden">
+    <div id="demo-banner" class="demo-banner hidden">Beispieldaten – alle Zahlen sind erfunden.</div>
+    <div id="dateien" class="files"></div>
+    <div id="filterbar" class="filterbar"></div>
+    <div id="kpis" class="kpis"></div>
+    <nav id="tabs" class="tabs" role="tablist" aria-label="Auswertungen"></nav>
+    <div id="panels"></div>
+  </div>
+</main>
+
+<input type="file" id="datei" accept=".csv,.txt,text/csv,text/plain" multiple hidden>
+<input type="file" id="cfg-datei" accept=".json,application/json" hidden>
+
+<dialog id="dlg">
+  <div class="dlg-head"><b>Einstellungen</b><button class="tbtn" id="dlg-zu" type="button">Schließen</button></div>
+  <div class="dlg-body" id="dlg-body"></div>
+</dialog>
+
+<script id="dash-config" type="application/json">
+/*@CONFIG*/
+</script>
+<script id="dash-kern">
+/*@KERN*/
+</script>
+<script id="dash-ui">
+/*@UI*/
+</script>
+</body>
+</html>

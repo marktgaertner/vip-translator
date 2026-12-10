@@ -1,12 +1,12 @@
 name: Web-Tools prüfen
 
-# Tarifberater, Jobticket-Rechner, Preispflege und Karte sind einzelne HTML-Dateien;
+# Tarifberater, Jobticket-Rechner, Preispflege, Karte und Verkaufsdashboard sind einzelne HTML-Dateien;
 # ihre Rechenlogik wird mit Node ohne Browser geprüft.
 on:
   push:
-    paths: ['tarifberater/**', 'jobticket/**', 'preispflege/**', 'karte/**', '.github/workflows/web-tools.yml']
+    paths: ['tarifberater/**', 'jobticket/**', 'preispflege/**', 'karte/**', 'verkaufsdashboard/**', '.github/workflows/web-tools.yml']
   pull_request:
-    paths: ['tarifberater/**', 'jobticket/**', 'preispflege/**', 'karte/**', '.github/workflows/web-tools.yml']
+    paths: ['tarifberater/**', 'jobticket/**', 'preispflege/**', 'karte/**', 'verkaufsdashboard/**', '.github/workflows/web-tools.yml']
   workflow_dispatch:
 
 jobs:
@@ -29,3 +29,5 @@ jobs:
         run: node karte/test/karte-test.mjs
       - name: Standortpflege
         run: node preispflege/test/karte-pflege-test.mjs
+      - name: Verkaufsdashboard
+        run: node verkaufsdashboard/test/dashboard-test.mjs
